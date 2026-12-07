@@ -1338,7 +1338,7 @@ let catRespawn = [];      // koty rozpuszczone wodą wracają po CONFIG.catRespa
 let loseAnim = null, clearT = null;      // clearT: odliczanie 5 s po pokonaniu ostatniego kota (mapka 1)
 let level = 1, playT = 0, growCnt = 0, ball = null, fellDone = false, attackDone = false, finaleT = 0;
 let bannerText = "", bannerT = 0, splashes = [];
-let chainN = 0, chainStarted = false, trail = [], shots = [], fx = [];
+let chainN = 0, chainStarted = false, trail = [], shots = [], fx = [], flyBirds = [];
 let bigBalloon = null, wave = null;
 let spears = [], stars = [], puddles = [], finalEnd = 0, bowAng = -0.7;
 const BOW = {x:24, y:186};
@@ -1364,7 +1364,7 @@ function banner(t){ bannerText = t; bannerT = 3; }
 function resetLevelState(){
   orangeOn = false; zone = null; zoneWait = 0; orangeDropT = 1;
   loseAnim = null; clearT = null; catRespawn = []; lvlMoved = false; playT = 0; growCnt = 0; ball = null; fellDone = false; fellAt = null; atkForce = null; attackDone = false; finaleT = 0; splashes = [];
-  chainN = 0; chainStarted = false; trail = []; shots = []; fx = []; bigBalloon = null; wave = null;
+  chainN = 0; chainStarted = false; trail = []; shots = []; fx = []; flyBirds = []; bigBalloon = null; wave = null;
   spears = []; stars = []; puddles = []; finalEnd = 0; edgeEv = null; edgeCD = rnd(CONFIG.edgeEveryMin, CONFIG.edgeEveryMax);
   gRat = null; floats = []; ratT = rnd(CONFIG.ratEveryMin, CONFIG.ratEveryMax);
   ru = newRu(); cz = null; guard = []; pan = null; bowOn = false;
@@ -1745,8 +1745,12 @@ document.getElementById("swapBtn").addEventListener("pointerdown",e=>{
   document.body.classList.toggle("finger", fingerMode);
   try{ localStorage.setItem("kebab_finger", fingerMode?"1":"0"); }catch(_){}
 });
-function fingerStart(e){ fing.id = e.pointerId; try{ cv.setPointerCapture(e.pointerId); }catch(_){} [fing.x,fing.y] = canvasXY(e); fing.ox = fing.x; fing.oy = fing.y; }      // punkt pierwszego dotknięcia = środek sterowania
-function fingerEnd(e){ if (e.pointerId===fing.id) fing.id = null; }
+function fingerStart(e){ fing.id = e.pointerId; try{ cv.setPointerCapture(e.pointerId); }catch(_){} [fing.x,fing.y] = canvasXY(e); fing.ox = fing.x; fing.oy = fing.y; fing.t0 = performance.now(); fing.x0 = fing.x; fing.y0 = fing.y; }      // punkt pierwszego dotknięcia = środek sterowania
+function fingerEnd(e){
+  if (e.pointerId!==fing.id) return;
+  fing.id = null;
+  if (e.type==="pointerup" && performance.now()-fing.t0 < 250 && Math.hypot(fing.x-fing.x0, fing.y-fing.y0) < 4) throwAt(e);      // krótkie stuknięcie bez przesuwania palca = rzut balonem / włócznią
+}
 cv.addEventListener("pointermove",e=>{ if (e.pointerId===fing.id) [fing.x,fing.y] = canvasXY(e); });
 cv.addEventListener("pointerup",fingerEnd); cv.addEventListener("pointercancel",fingerEnd);
 const padEl = document.getElementById("pad");
@@ -2016,9 +2020,15 @@ function impact(x,y){
   });
   for (let ty=1; ty<H-1; ty++) for (let tx=1; tx<W-1; tx++){
     if (solid[ty][tx] && Math.hypot(tx*T+T/2-x,ty*T+T/2-y) < R+6){
-      solid[ty][tx] = false; fx.push({spr:(balloonMode() && !spearMode()) ? "bird" : obstName(tx,ty),x:tx*T,y:ty*T,t:0});
+      solid[ty][tx] = false;
+      if (balloonMode() && !spearMode()) flyBirds.push({x:tx*T+T/2, y:ty*T+T/2, dir:tx*T+T/2>=x ? 1 : -1, t:0});      // mapka 2: ptak się płoszy i odlatuje (nie ginie)
+      else fx.push({spr:obstName(tx,ty),x:tx*T,y:ty*T,t:0});
     }
   }
+}
+function spearHitTree(x,y){      // mapka 3 przed atakiem: włócznia zbija drzewo, w które trafi
+  for (let ty=1; ty<H-1; ty++) for (let tx=1; tx<W-1; tx++)
+    if (solid[ty][tx] && Math.hypot(tx*T+T/2-x, ty*T+T/2-y) < 12){ solid[ty][tx] = false; fx.push({spr:obstName(tx,ty),x:tx*T,y:ty*T,t:0}); beep(200,.08,"triangle","hit"); }
 }
 function canvasXY(e){
   const r = cv.getBoundingClientRect();
@@ -2026,14 +2036,17 @@ function canvasXY(e){
 }
 function throwAt(e){
   if (ruinMode()){ ruinTap(e); return; }      // mapka 4: dotyk wskazuje miejsce teleportu
-  if (state!=="play" || finaleT>0 || !balloonMode() || playT<atkAt() || chainN<=0) return;
+  const pre = playT<atkAt();      // mapki 2 i 3 przed atakiem: balonem płoszy się ptaki, włócznią zbija drzewa
+  if (state!=="play" || finaleT>0 || !balloonMode() || chainN<=0) return;
+  if (pre && (!chainStarted || !lvlMoved)) return;
   let [x,y] = canvasXY(e);
   x = Math.max(T, Math.min(W*T-T, x)); y = Math.max(T, Math.min(H*T-T, y));
   chainN--;
   if (spearMode()){
-    const ang = Math.atan2(y-BOW.y, x-BOW.x), dist = Math.hypot(x-BOW.x, y-BOW.y);
-    bowAng = ang;
-    shots.push({spear:true,ang,sx:BOW.x,sy:BOW.y,x:BOW.x,y:BOW.y,tx:x,ty:y,t:0,dur:Math.max(.2,dist/260)});
+    const ox = pre ? player.x : BOW.x, oy = pre ? player.y-6 : BOW.y;      // przed atakiem kapibara rzuca włócznią z ręki, w ataku strzela z łuku
+    const ang = Math.atan2(y-oy, x-ox), dist = Math.hypot(x-ox, y-oy);
+    if (pre) player.dir = x>=player.x ? 1 : -1; else bowAng = ang;
+    shots.push({spear:true,pre,ang,sx:ox,sy:oy,x:ox,y:oy,tx:x,ty:y,t:0,dur:Math.max(.2,dist/260)});
     beep(520,.07,"triangle","throw");
     return;
   }
@@ -2047,6 +2060,8 @@ function tickFx(dt){
   splashes = splashes.filter(sp=>sp.t<0.7);
   for (const f of fx) f.t += dt;
   fx = fx.filter(f=>f.t<0.5);
+  for (const b of flyBirds) b.t += dt;
+  flyBirds = flyBirds.filter(b=>b.t<1.4);
   for (const f of floats) f.t += dt;
   floats = floats.filter(f=>f.t<1);
   for (const p of puddles){
@@ -2065,7 +2080,7 @@ function tickFx(dt){
     const k = Math.min(1, s.t/s.dur);
     s.x = s.sx+(s.tx-s.sx)*k; s.y = s.sy+(s.ty-s.sy)*k; s.k = k;
     if (k>=1){
-      if (s.spear){ spears.push({x:s.tx,y:s.ty,ang:s.ang,claim:null,playT:0}); beep(240,.06,"square","throw"); }
+      if (s.spear){ if (s.pre) spearHitTree(s.tx,s.ty); spears.push({x:s.tx,y:s.ty,ang:s.ang,claim:null,playT:0}); beep(240,.06,"square","throw"); }
       else impact(s.tx,s.ty);
       return false;
     }
@@ -2586,6 +2601,14 @@ function drawBye(){
 
 const tmpC = document.createElement("canvas"); tmpC.width = tmpC.height = 48;
 const tmpX = tmpC.getContext("2d");
+function drawFlyBirds(){      // mapka 2: spłoszone ptaki odlatują w górę i w bok
+  for (const b of flyBirds){
+    const k = b.t, x = b.x + b.dir*(18*k + 40*k*k), y = b.y - (30*k + 50*k*k) + Math.sin(k*30)*1.5;
+    ctx.globalAlpha = Math.max(0, Math.min(1, (1.4-k)/0.4));
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (b.dir < 0) ctx.scale(-1,1); ctx.drawImage(cache.bird,-8,-8,16,16); ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+}
 function drawFx(){
   for (const f of fx){
     const k = f.t/0.5, sc = 1-0.5*k;
@@ -3104,7 +3127,7 @@ function draw(){
   if (!ridingNow) drawCats();
   if (edgeEv){ const q = edgeEv.items[0], x0 = Math.min(q.s0.x,q.tx)-50, y0 = Math.min(q.s0.y,q.ty)-50; tintLayer("event", drawEdgeEv, {rects:[[x0,y0,Math.abs(q.s0.x-q.tx)+100,Math.abs(q.s0.y-q.ty)+100]]}); } else drawEdgeEv();
   drawPan();
-  drawFx();
+  drawFx(); drawFlyBirds();
   drawRuinFx();
   for (const f of floats){                                  // unoszące się napisy (+1 ♥)
     ctx.globalAlpha = 1-f.t; text(f.str, Math.round(f.x), Math.round(f.y-f.t*14), 10, "#ff5b9a", "center"); ctx.globalAlpha = 1;

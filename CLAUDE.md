@@ -49,6 +49,8 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 - Najwięcej kotów naraz zależy tylko od poziomu, nie od punktów: 3 na pierwszym poziomie mapy, +1 z każdym kolejnym (`catsStart`, `catsPerLevel`), czyli na mapie 1: 3, 4, 5, 6, 7.
 - Mapa 1, faza 3: pomarańcza urośnie i spadnie po zebraniu 12 pomarańczy (`fullGrow`).
 - Mapa 1, atak: pierwsze dotknięcie pomarańczą ogłusza kota na 1 s (z gwiazdkami), dopiero drugie dotknięcie wyrzuca go z planszy (`ballStunTime`).
+- Mapy 2 i 3 przed atakiem: kapibara rzuca balonami (mapa 2) albo włóczniami (mapa 3) z łańcuszka na plecach (klik/dotyk w miejsce). Na mapie 2 trafione ptaki NIE giną, tylko płoszą się i odlatują (`flyBirds`), a trafiony kot odpada jak w ataku. Na mapie 3 włócznia zbija drzewo, w które trafi (`spearHitTree`), i wbija się jak w ataku. Bez tego atak się nie zaczynał i poziomów 6–15 nie dało się skończyć.
+- Telefon, sterowanie palcem: krótkie stuknięcie bez przesuwania palca = rzut, przeciągnięcie = sterowanie.
 
 ## Test
 - Playwright + headless Chromium, `requestAnimationFrame` wyłączone, pętlę wywołuje się ręcznie przez `update(1/60)`. Test bota nie nadaje się do oceny trudności (bot słabo ucieka).
