@@ -22,6 +22,12 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 4. Krótkie, rzeczowe podsumowanie po polsku. Napisz, czy testowałeś tylko w headless Chromium, czy na prawdziwych urządzeniach.
 5. NIE implementuj jeszcze fazy bossa (wilki, "niebieski koc", pistolety na wodę, clicker).
 
+## Grafiki z ComfyUI (folder `grafiki/`)
+- Julia robi grafiki sama na swoim komputerze w ComfyUI i wrzuca je ręcznie do folderu `grafiki/` w repozytorium. Claude nie ma dostępu do ComfyUI.
+- Gdy napisze, jak się nazywa plik i gdzie ma być w grze: dopisz go do `const GRAFIKI = {...}` (zaraz pod CONFIG, w OBU plikach) i w miejscu rysowania użyj `gfx("nazwa")`, a gdy zwraca null, rysuj dotychczasową wbudowaną grafikę.
+- Przy podłączaniu grafik niczego innego w grze nie zmieniaj. Gdy czegoś nie wiesz albo coś się nie zgadza (rozmiar, miejsce, wygląd), zapytaj Julię, zamiast zgadywać.
+- Grafiki z folderu działają pod linkami GitHub Pages. Pojedynczy plik .html pobrany bez folderu `grafiki/` pokazuje wbudowaną grafikę.
+
 ## Płótno i mapy
 - Płótno 960×672, współczynnik GS=3, logiczne 320×224 (kafelek T=16, plansza W=20 × H=14). Ramka każdej mapy ma dokładnie 16 pikseli logicznych.
 - Tła mają 1 blok źródłowy ≈ 1 piksel logiczny (bez rozciągania). Julii się to podoba, nie zmieniaj skali ani rozmiaru rzeki, piasku, tarasu.

@@ -245,6 +245,16 @@ const CONFIG = {
 };
 // =====================================================
 
+// ====== GRAFIKI z folderu "grafiki" (Julia robi je w ComfyUI) ======
+// Gdy w folderze grafiki/ pojawi się nowy obrazek, a Julia powie, gdzie ma być w grze: wpisz go tutaj (nazwa w grze: "nazwa pliku")
+// i w miejscu rysowania użyj gfx("nazwa") zamiast wbudowanej grafiki. Dopóki plik się nie wczyta (albo go nie ma), gra rysuje swoją wbudowaną grafikę.
+const GRAFIKI = {
+};
+const GFX = {};
+for (const [k, f] of Object.entries(GRAFIKI)){ const im = new Image(); im.onload = ()=>{ GFX[k] = im; }; im.src = "grafiki/" + encodeURI(f); }
+function gfx(k){ return GFX[k] || null; }
+// =====================================================
+
 document.getElementById("title").textContent = CONFIG.gameTitle;
 document.title = CONFIG.gameTitle + "";
 
