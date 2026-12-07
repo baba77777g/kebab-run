@@ -158,7 +158,7 @@ const CONFIG = {
   boostMultiplier: 1.4,        // ile razy szybciej biegnie kapibara po wciśnięciu Shift
   boostCooldown: 3,           // przerwa (w sekundach) po przyspieszeniu, zanim znów można użyć Shift
   boostTime: 1,               // czas przyspieszenia w sekundach
-  leapFromScore: 100,         // od ilu punktów koty zaczynają skakać
+  leapFromLevel: 2,           // od którego poziomu koty zaczynają skakać
   catLevelSpeedStep: 0.02,    // o ile (2%) koty biegają szybciej z każdym kolejnym poziomem; poziom 1 = bazowa szybkość, bez wpływu punktów
   catMaxSpeed: 70,            // kot nigdy nie biegnie szybciej niż kapibara normalnie (także w skoku)
   catBurstMax: 1.5,           // przyspieszenie (skok) kota trwa najwyżej tyle sekund
@@ -204,20 +204,23 @@ const CONFIG = {
   guardGnaw: 2,               // ile sekund kot gryzie jedno udko
   zoneMaxDist: 110,           // jak daleko od kapibary może pojawić się pole (maksimum)
   ballMaxScale: 1.6,          // maksymalna wielkość pomarańczy w fazie powiększania (było 2.2)
-  fullGrow: 20,               // poz. 1–4: ile pomarańczy trzeba zebrać po pierwszej fazie, żeby urosła do pełnego rozmiaru i spadła (liczy się ilość, nie czas)
+  fullGrow: 12,               // mapka 1: ile pomarańczy trzeba zebrać po pierwszej fazie, żeby urosła do pełnego rozmiaru i spadła (liczy się ilość, nie czas)
   fallAt: 70,                 // kiedy pomarańcza spada (poz. 5–15)
   attackAt: 85,               // tylko dla starych zapisów gry; atak zaczyna się teraz, gdy zbite są wszystkie drzewa/ptaki
   attackTime: 25,             // jak długo trwa atak kotów (sekundy)
   attackCats: 12,             // ile kotów pojawia się w ataku (na poziomie 1)
   levelDifficultyStep: 0.1,   // +10% trudności z każdym poziomem na mapie
   mapDifficultyStep: 0.04,    // pierwszy poziom nowej mapy: trudność z początku gry +4% za każdą kolejną mapę
-  veryHardLevels: [4, 10],    // ostatni poziom przed zmianą mapy: bardzo trudny
+  veryHardLevels: [5, 10, 15], // ostatni poziom przed zmianą mapy: bardzo trudny
   veryHardBonus: 0.3,         // o ile trudniejszy jest taki poziom
   edgeEveryMin: 13.6,           // ryba / zraszacz / kości ryby pojawiają się losowo na skraju pola co tyle sekund (od–do)
   edgeEveryMax: 27.3,
   edgeFromLevel: 1,           // od którego poziomu
   firstCatAt: 1,              // po ilu sekundach pojawia się pierwszy kot na starcie każdego poziomu
   catSpeedMul: 0.92,          // szybkość biegu kotów (1 = jak na początku; 0.92 = o 8% wolniej), działa na wszystkie koty
+  catsStart: 3,               // ile kotów naraz najwyżej na pierwszym poziomie każdej mapy
+  catsPerLevel: 1,            // o ile więcej kotów naraz z każdym kolejnym poziomem tej mapy (poz. 1: 3, 2: 4, 3: 5, 4: 6, 5: 7)
+  ballStunTime: 1,            // mapka 1, atak: pierwsze dotknięcie pomarańczą ogłusza kota na tyle sekund, drugie wyrzuca go z planszy
   catFreq: 0.65,              // koty pojawiają się o 35% rzadziej (1 = jak dawniej)   // o ile trudniej na każdym kolejnym poziomie (0.1 = 10%)
   maxLevel: 20,
   ruinFromLevel: 16,          // od tego poziomu: mapka 4 (ruiny zamku, skrawki i zwoje)
@@ -1950,7 +1953,17 @@ function ballCollide(r){
   }
   if (hit) beep(200,.08,"triangle","hit");
   pebbles = pebbles.filter(q=>Math.hypot(q.x*T+T/2-ball.x, q.y*T+T/2-ball.y) > r+6);
-  cats = cats.filter(c=>c.flying || Math.hypot(c.x-ball.x, c.y-ball.y) > r+6);
+  const atk = playT >= atkAt();
+  cats = cats.filter(c=>{
+    if (c.flying) return true;
+    const touch = Math.hypot(c.x-ball.x, c.y-ball.y) <= r+6, fresh = touch && !c.ballIn;
+    c.ballIn = touch;
+    if (!touch) return true;
+    if (!atk) return false;                                   // przed atakiem: pomarańcza zbija kota od razu
+    if (!fresh) return true;
+    if (!c.ballHit){ c.ballHit = true; c.stunT = CONFIG.ballStunTime; c.quietStun = false; c.leapT = 0; c.tiredT = 0; beep(240,.06,"square","hit"); return true; }      // atak: pierwsze dotknięcie ogłusza (gwiazdki)
+    return false;                                             // drugie dotknięcie wyrzuca kota
+  });
 }
 
 function nearestTree(x,y,R){
@@ -2347,8 +2360,7 @@ function update(dt){
 
   // koty (od momentu spadnięcia pomarańczy nowe się już nie pojawiają, aż do ataku)
   spawnT -= dt;
-  const lvl = score/10;
-  const maxCats = Math.max(1, Math.ceil(Math.min(2 + Math.floor(lvl/4), 9)*diff()*CONFIG.catFreq));
+  const maxCats = Math.max(1, CONFIG.catsStart + CONFIG.catsPerLevel*(level - [1, CONFIG.balloonFromLevel, CONFIG.spearFromLevel, CONFIG.ruinFromLevel][mapIndex()]));      // liczba kotów naraz zależy tylko od poziomu (nie od punktów)
   if ((balloonMode() ? playT < atkAt() : !fellDone) && lvlMoved && spawnT <= 0 && cats.length < maxCats){
     let return_ = false;
     if (firstPair && level===1 && cats.length===0 && !spearMode() && !balloonMode()){      // dwa koty przeciwnych kolorów w losowych miejscach, nie obok siebie
@@ -2394,7 +2406,7 @@ function update(dt){
     trackDizzy(s);
     s.leapCD = Math.max(0,(s.leapCD||0)-dt);
     const oi = orangeIntro();
-    if (!(s.leapT>0) && !(s.tiredT>0) && oi===0 && !(ball && !balloonMode() && playT>=atkAt()) && score>=CONFIG.leapFromScore && s.leapCD<=0 && Math.hypot(player.x-s.x,player.y-s.y) < CONFIG.leapRange && clearLine(s.x,s.y,player.x,player.y) && Math.random() < CONFIG.leapChance*dt){
+    if (!(s.leapT>0) && !(s.tiredT>0) && oi===0 && !(ball && !balloonMode() && playT>=atkAt()) && level>=CONFIG.leapFromLevel && s.leapCD<=0 && Math.hypot(player.x-s.x,player.y-s.y) < CONFIG.leapRange && clearLine(s.x,s.y,player.x,player.y) && Math.random() < CONFIG.leapChance*dt){
       s.leapT = CONFIG.leapTime; s.leapCD = CONFIG.leapCooldown;
       s.la = leadAngle(s);
     }

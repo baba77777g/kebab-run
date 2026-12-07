@@ -30,12 +30,18 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 ## Koty (stan na teraz)
 - Koty ZAWSZE biegną w stronę kapibary, nigdy losowo w bok. Gdy za kamieniem, idą najkrótszą drogą dookoła (pole odległości BFS od kapibary `buildFlow`/`chaseAngle`). Jedyne zamierzone wyjątki: ucieczka przed toczącą się pomarańczą i włócznie na mapie 3. Nie dodawaj losowych ruchów ani obchodzenia na boki.
 - Szybkość: bazowo 36–50 × catSpeedMul (0,92), +2% na poziom, nigdy więcej niż 70 (catMaxSpeed).
-- Skok: od 100 punktów, z odległości do 85 px, trwa 1 s, szybkość 70, przerwa 5 s, bez błędu celowania. Skok i zadyszka się wykluczają.
+- Skok: od poziomu 2 (`leapFromLevel`), z odległości do 85 px, trwa 1 s, szybkość 70, przerwa 5 s, bez błędu celowania. Skok i zadyszka się wykluczają.
 - Zadyszka: kot odlicza tylko w czasie biegu, po 4 s losuje. Kot najbliżej kapibary 85%, pozostałe 30%. Trwa 1,5 s (0,5 s zwalnia, potem stoi). Przy zadyszce 70% szans na cichy stun 2 s, bez gwiazdek. Animacja dyszenia bez dodatkowej grafiki: sprite naprzemiennie 17×17 i 16×15.
 - Kot łapie kapibarę z odległości poniżej 9,9 px (było 11, zmniejszone o 10%).
 - Stun od zakręcenia wokół drzewa (2 okrążenia) ma gwiazdki.
 - Woda z ryb/zraszaczy: ofiary w promieniu ok. 29 px, cel wybierany tylko spośród kotów poza bezpieczną strefą środka (safeCenter 0,5).
 - Faza pomarańczy: szansa złapania 65% przy zetknięciu ze wszystkich stron, koty widać na pomarańczy.
+
+## Poziomy i trudność
+- Najtrudniejszy jest ostatni poziom każdej mapy: 5, 10, 15 (`veryHardLevels`, +0,3 trudności).
+- Najwięcej kotów naraz zależy tylko od poziomu, nie od punktów: 3 na pierwszym poziomie mapy, +1 z każdym kolejnym (`catsStart`, `catsPerLevel`), czyli na mapie 1: 3, 4, 5, 6, 7.
+- Mapa 1, faza 3: pomarańcza urośnie i spadnie po zebraniu 12 pomarańczy (`fullGrow`).
+- Mapa 1, atak: pierwsze dotknięcie pomarańczą ogłusza kota na 1 s (z gwiazdkami), dopiero drugie dotknięcie wyrzuca go z planszy (`ballStunTime`).
 
 ## Test
 - Playwright + headless Chromium, `requestAnimationFrame` wyłączone, pętlę wywołuje się ręcznie przez `update(1/60)`. Test bota nie nadaje się do oceny trudności (bot słabo ucieka).
