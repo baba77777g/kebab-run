@@ -23,7 +23,8 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 5. NIE implementuj jeszcze fazy bossa (wilki, "niebieski koc", pistolety na wodę, clicker).
 
 ## Grafiki z ComfyUI (folder `grafiki/`)
-- Julia robi grafiki sama na swoim komputerze w ComfyUI i wrzuca je ręcznie do folderu `grafiki/` w repozytorium. Claude nie ma dostępu do ComfyUI.
+- Julia robi grafiki sama na swoim komputerze w ComfyUI. Claude nie ma dostępu do ComfyUI.
+- Najprościej: Julia wysyła obrazek w rozmowie (jako plik), a Claude sam zapisuje go w `grafiki/`, podłącza, robi commit i push. Julia nie musi sama nic wrzucać na GitHub.
 - Gdy napisze, jak się nazywa plik i gdzie ma być w grze: dopisz go do `const GRAFIKI = {...}` (zaraz pod CONFIG, w OBU plikach) i w miejscu rysowania użyj `gfx("nazwa")`, a gdy zwraca null, rysuj dotychczasową wbudowaną grafikę.
 - Przy podłączaniu grafik niczego innego w grze nie zmieniaj. Gdy czegoś nie wiesz albo coś się nie zgadza (rozmiar, miejsce, wygląd), zapytaj Julię, zamiast zgadywać.
 - Grafiki z folderu działają pod linkami GitHub Pages. Pojedynczy plik .html pobrany bez folderu `grafiki/` pokazuje wbudowaną grafikę.
