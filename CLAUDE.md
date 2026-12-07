@@ -1,0 +1,42 @@
+# Kebab Run – notatki do kontynuowania w Claude Code
+
+Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcze i kebaby, goni ją koty.
+
+## Pliki
+- `game_mobile.html` – wersja mobilna (dotyk, pad 8 kierunków)
+- `game_desktop.html` – wersja na komputer (klawiatura)
+- Oba pliki są prawie identyczne, różnią się sterowaniem i trochę układem (CSS). Każdą zmianę w logice gry rób w OBU plikach.
+- Pliki ważą ok. 720 KB, bo obrazy (woda, dach, piasek, kwiaty, balony) są wbudowane jako base64 data URI. Nie generuj ich od nowa, tylko edytuj istniejące.
+- Ustawienia są w bloku `const CONFIG = {...}` na górze pliku (z komentarzami po polsku).
+
+## Repozytorium i linki
+- Repozytorium: github.com/baba77777g/kebab-run, gałąź `main`. Każdy push na `main` odświeża gry na GitHub Pages (po ok. 1 min).
+- Gra mobilna: https://baba77777g.github.io/kebab-run/game_mobile.html
+- Gra na komputer: https://baba77777g.github.io/kebab-run/game_desktop.html
+- Po każdej zmianie: commit i push na `main`, potem wyślij Julii OBA pliki i podaj oba linki.
+
+## Zasady pracy (od Julii)
+1. Nie dodawaj własnych pomysłów ani instrukcji przy edycji. Ocena tylko na jej prośbę.
+2. Gdy coś jest niejasne albo brakuje informacji, zapytaj ją zamiast zgadywać.
+3. Po każdej zmianie wyślij jej OBA pliki (gra mobilna i gra na komputer) i zaktualizuj linki do udostępnionych wersji. Bardzo się zdenerwowała, gdy pliki przestały być wysyłane.
+4. Krótkie, rzeczowe podsumowanie po polsku. Napisz, czy testowałeś tylko w headless Chromium, czy na prawdziwych urządzeniach.
+5. NIE implementuj jeszcze fazy bossa (wilki, "niebieski koc", pistolety na wodę, clicker).
+
+## Płótno i mapy
+- Płótno 960×672, współczynnik GS=3, logiczne 320×224 (kafelek T=16, plansza W=20 × H=14). Ramka każdej mapy ma dokładnie 16 pikseli logicznych.
+- Tła mają 1 blok źródłowy ≈ 1 piksel logiczny (bez rozciągania). Julii się to podoba, nie zmieniaj skali ani rozmiaru rzeki, piasku, tarasu.
+- Mapy: 1 = poziomy 1–5 (trawa), 2 = 6–10 (taras, balony, kwiaty), 3 = 11–15 (piasek, lawa/krew, włócznie), 4 = 16–20 (ruiny zamku).
+
+## Koty (stan na teraz)
+- Koty ZAWSZE biegną w stronę kapibary, nigdy losowo w bok. Gdy za kamieniem, idą najkrótszą drogą dookoła (pole odległości BFS od kapibary `buildFlow`/`chaseAngle`). Jedyne zamierzone wyjątki: ucieczka przed toczącą się pomarańczą i włócznie na mapie 3. Nie dodawaj losowych ruchów ani obchodzenia na boki.
+- Szybkość: bazowo 36–50 × catSpeedMul (0,92), +2% na poziom, nigdy więcej niż 70 (catMaxSpeed).
+- Skok: od 100 punktów, z odległości do 85 px, trwa 1 s, szybkość 70, przerwa 5 s, bez błędu celowania. Skok i zadyszka się wykluczają.
+- Zadyszka: kot odlicza tylko w czasie biegu, po 4 s losuje. Kot najbliżej kapibary 85%, pozostałe 30%. Trwa 1,5 s (0,5 s zwalnia, potem stoi). Przy zadyszce 70% szans na cichy stun 2 s, bez gwiazdek. Animacja dyszenia bez dodatkowej grafiki: sprite naprzemiennie 17×17 i 16×15.
+- Kot łapie kapibarę z odległości poniżej 9,9 px (było 11, zmniejszone o 10%).
+- Stun od zakręcenia wokół drzewa (2 okrążenia) ma gwiazdki.
+- Woda z ryb/zraszaczy: ofiary w promieniu ok. 29 px, cel wybierany tylko spośród kotów poza bezpieczną strefą środka (safeCenter 0,5).
+- Faza pomarańczy: szansa złapania 65% przy zetknięciu ze wszystkich stron, koty widać na pomarańczy.
+
+## Test
+- Playwright + headless Chromium, `requestAnimationFrame` wyłączone, pętlę wywołuje się ręcznie przez `update(1/60)`. Test bota nie nadaje się do oceny trudności (bot słabo ucieka).
+- Menu pauzy/lobby: brązowe kafelki, złote napisy, bez napisu "PAUZA". Ustawienia (kolory, dźwięk, pomoc) są w menu lobby i pauzy.
