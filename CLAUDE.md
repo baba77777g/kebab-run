@@ -33,6 +33,7 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 - Płótno 960×672, współczynnik GS=3, logiczne 320×224 (kafelek T=16, plansza W=20 × H=14). Ramka każdej mapy ma dokładnie 16 pikseli logicznych.
 - Tła mają 1 blok źródłowy ≈ 1 piksel logiczny (bez rozciągania). Julii się to podoba, nie zmieniaj skali ani rozmiaru rzeki, piasku, tarasu.
 - Mapy: 1 = poziomy 1–5 (trawa), 2 = 6–10 (taras, balony, kwiaty), 3 = 11–15 (piasek, lawa/krew, włócznie), 4 = 16–20 (ruiny zamku).
+- Pixel art jak kapibara (prośba Julii): drobne obrazki są w trakcie gry zmniejszane do rozmiaru rysowania przez `pxImg()`/`pxDraw()` (zaraz pod GRAFIKI), tak że 1 piksel obrazka = 1 piksel planszy. Base64 w pliku zostają bez zmian. Dotyczy: kebab (przedmiot, menu, intro), balony, kamienie, ruiny, bronie z mapy 4, kwiaty i dywany tarasu (ROOF_IMG liczony od razu w menu). Kapibara, koty, ptaki, pomarańcza, woda, piasek i deski bez zmian.
 
 ## Koty (stan na teraz)
 - Koty ZAWSZE biegną w stronę kapibary, nigdy losowo w bok. Gdy za kamieniem, idą najkrótszą drogą dookoła (pole odległości BFS od kapibary `buildFlow`/`chaseAngle`). Jedyne zamierzone wyjątki: ucieczka przed toczącą się pomarańczą i włócznie na mapie 3. Nie dodawaj losowych ruchów ani obchodzenia na boki.
