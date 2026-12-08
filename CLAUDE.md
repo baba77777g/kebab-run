@@ -28,6 +28,12 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 - Gra ma się dać przejść od początku do końca, zanim zostanie wydana. Kolejne mapy z bossami powstaną po wydaniu.
 - Teraz (4 mapy) po poziomie 20 poziom 20 powtarza się bez końca (CONFIG.maxLevel: 20).
 
+## Opisy Julii do nowych map i bossa (szkic, NIEPEŁNY, nic nie dopowiadać)
+- Następna mapa (jej słowa, 8.12.2026): „na następnej mapce się pozmieniało, był kot limonkowy i jasnoszary, ale nie jak dotychczas, chcę żeby to były mini bosy, są razem i śpią, kapibara musi przez nie przejść i ruszyć dalej, mini bosy nie pojawiają się od razu, kapibara od jednej do 3 fazy idzie sobie, te 2 fazy zaraz wymyślę, ale po ich przejściu idąc od dołu w górę cały czas w 3 fazach teraz jest taka opcja w tej mapce i przy 3 fazie jak idzie do przodu pojawiają się większe razy większe koty niż obecnie i tarasują drogę, zaraz resztę dopiszę”.
+- Julia pyta, czy mini bossów nie dać też mapę wcześniej (nie zdecydowała).
+- Kolejna mapa: ogólny opis ma dopiero podać.
+- Boss (jej słowa): „Boss ma być niebieskim dużym kotem który tworzy kraty, musi kapibara ominąć pole na które spadają kraty, kot rzuca blokadami, żeby kapibara pokonała kota musi zebrać wskazówki trzy i ustawić godzinę północ na zegarze, ale nie ustawia zwyczajnie” – sposób ustawiania poda sama, NIE sugerować.
+
 ## Grafiki z ComfyUI (folder `grafiki/`)
 - Julia robi grafiki sama na swoim komputerze w ComfyUI. Claude nie ma dostępu do ComfyUI.
 - Najprościej: Julia wysyła obrazek w rozmowie (jako plik), a Claude sam zapisuje go w `grafiki/`, podłącza, robi commit i push. Julia nie musi sama nic wrzucać na GitHub.
