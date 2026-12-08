@@ -16,7 +16,7 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 - Po każdej zmianie: commit i push na `main`, potem wyślij Julii OBA pliki i podaj oba linki.
 
 ## Zasady pracy (od Julii)
-1. Nie dodawaj własnych pomysłów ani instrukcji przy edycji. Ocena tylko na jej prośbę.
+1. Nie dodawaj własnych pomysłów ani instrukcji przy edycji. Nie wymyślaj i nie sugeruj jej niczego (także w pytaniach: bez przykładów i propozycji). Mapy i bossa tworzy Julia, Claude robi tylko według jej opisu. Ocena tylko na jej prośbę.
 2. Gdy coś jest niejasne albo brakuje informacji, zapytaj ją zamiast zgadywać.
 3. Po każdej zmianie wyślij jej OBA pliki (gra mobilna i gra na komputer) i zaktualizuj linki do udostępnionych wersji. Bardzo się zdenerwowała, gdy pliki przestały być wysyłane.
 4. Krótkie, rzeczowe podsumowanie po polsku. Napisz, czy testowałeś tylko w headless Chromium, czy na prawdziwych urządzeniach.
