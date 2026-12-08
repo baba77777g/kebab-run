@@ -20,7 +20,13 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 2. Gdy coś jest niejasne albo brakuje informacji, zapytaj ją zamiast zgadywać.
 3. Po każdej zmianie wyślij jej OBA pliki (gra mobilna i gra na komputer) i zaktualizuj linki do udostępnionych wersji. Bardzo się zdenerwowała, gdy pliki przestały być wysyłane.
 4. Krótkie, rzeczowe podsumowanie po polsku. Napisz, czy testowałeś tylko w headless Chromium, czy na prawdziwych urządzeniach.
-5. NIE implementuj jeszcze fazy bossa (wilki, "niebieski koc", pistolety na wodę, clicker).
+5. Faza bossa (wilki, "niebieski koc", pistolety na wodę, clicker): Julia chce ją teraz, po 2 nowych mapach (decyzja z 8.12.2026). Rób dopiero według jej opisu, niczego nie zgaduj.
+
+## Plan wydania (decyzje Julii z 8.12.2026)
+- Kolejność: najpierw 2 nowe mapy i boss na końcu, potem po bossie ekran „Ciąg dalszy wkrótce” (sam napis, kliknięcie wraca do menu), dopiero wtedy wydanie gry.
+- Wydanie: link z GitHub Pages zostaje, a dodatkowo plik .zip do wrzucenia na itch.io (konto zakłada Julia).
+- Gra ma się dać przejść od początku do końca, zanim zostanie wydana. Kolejne mapy z bossami powstaną po wydaniu.
+- Teraz (4 mapy) po poziomie 20 poziom 20 powtarza się bez końca (CONFIG.maxLevel: 20).
 
 ## Grafiki z ComfyUI (folder `grafiki/`)
 - Julia robi grafiki sama na swoim komputerze w ComfyUI. Claude nie ma dostępu do ComfyUI.
