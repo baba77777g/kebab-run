@@ -20,7 +20,7 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 2. Gdy coś jest niejasne albo brakuje informacji, zapytaj ją zamiast zgadywać.
 3. Po każdej zmianie wyślij jej OBA pliki (gra mobilna i gra na komputer) i zaktualizuj linki do udostępnionych wersji. Bardzo się zdenerwowała, gdy pliki przestały być wysyłane.
 4. Krótkie, rzeczowe podsumowanie po polsku. Napisz, czy testowałeś tylko w headless Chromium, czy na prawdziwych urządzeniach.
-5. Faza bossa (wilki, "niebieski koc", pistolety na wodę, clicker): Julia chce ją teraz, po 2 nowych mapach (decyzja z 8.12.2026). Rób dopiero według jej opisu, niczego nie zgaduj.
+5. Boss i mini bossy: tylko według opisu Julii (sekcja „Opisy Julii…”), niczego nie zgaduj. Wilków nie ma.
 
 ## Plan wydania (decyzje Julii z 8.12.2026)
 - Kolejność: najpierw 2 nowe mapy i boss na końcu, potem po bossie ekran „Ciąg dalszy wkrótce” (sam napis, kliknięcie wraca do menu), dopiero wtedy wydanie gry.
@@ -29,10 +29,25 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 - Teraz (4 mapy) po poziomie 20 poziom 20 powtarza się bez końca (CONFIG.maxLevel: 20).
 
 ## Opisy Julii do nowych map i bossa (szkic, NIEPEŁNY, nic nie dopowiadać)
-- Następna mapa (jej słowa, 8.12.2026): „na następnej mapce się pozmieniało, był kot limonkowy i jasnoszary, ale nie jak dotychczas, chcę żeby to były mini bosy, są razem i śpią, kapibara musi przez nie przejść i ruszyć dalej, mini bosy nie pojawiają się od razu, kapibara od jednej do 3 fazy idzie sobie, te 2 fazy zaraz wymyślę, ale po ich przejściu idąc od dołu w górę cały czas w 3 fazach teraz jest taka opcja w tej mapce i przy 3 fazie jak idzie do przodu pojawiają się większe razy większe koty niż obecnie i tarasują drogę, zaraz resztę dopiszę”.
-- Julia pyta, czy mini bossów nie dać też mapę wcześniej (nie zdecydowała).
-- Kolejna mapa: ogólny opis ma dopiero podać.
-- Boss (jej słowa): „Boss ma być niebieskim dużym kotem który tworzy kraty, musi kapibara ominąć pole na które spadają kraty, kot rzuca blokadami, żeby kapibara pokonała kota musi zebrać wskazówki trzy i ustawić godzinę północ na zegarze, ale nie ustawia zwyczajnie” – sposób ustawiania poda sama, NIE sugerować.
+Część 1 gry = 6 map + boss, potem „Ciąg dalszy wkrótce”. Część 2 kiedyś (2. boss: żółty kot – później).
+
+Kolejność map po zmianie (Julia: „zamień mapkę 4 i 5, niech mini bossy będą pierwsze”):
+1–3 bez zmian; 4 = NOWA mapa z mini bossami; 5 = obecna mapa ruin (koty zielony i brązowy, zwoje); 6 = nowa, opis poda Julia; potem boss.
+
+Mapa z mini bossami (jej opis, 8.12.2026):
+- Fazy 1–2: Julia jeszcze wymyśli. „Te same koty” (do potwierdzenia, czy chodzi o fazy 1–2).
+- Ekran/tło przesuwa się razem z kapibarą, kapibara idzie od dołu w górę. Plansza: blat stołu obiadowego z obrusem w ogrodzie (bieganie z końca na koniec ma sens). Zamiast ramki z kwiatów: podłoga z czarnych płytek, na niej potargane poduszki, max 7, duże (pole jest duże, zmieszczą się). Do potwierdzenia: czy to tylko ta nowa mapa (mapa 2 z tarasem bez zmian).
+- Faza 3: mini bossy = kot limonkowy i kot jasnoszary (ten jaśniejszy szary; ciemniejszy był na mapie z brązowym kotem). Są 3× większe od zwykłych kotów, a jeśli nadal małe – 4×. Śpią razem na górze planszy, po całym ekranie. Za nimi jest dalsza droga. Innych kotów nie ma.
+- Kapibara próbuje przejść między nimi niesłyszalnie; gracz omija podmuchy z oddechu kotów. Koty i kapibara mają dystans i swoje pole, z którego nie wychodzą (pole niezaznaczone); koty leżą i tylko ruszają łapką.
+- Nagle przylatuje żółty dron, zrzuca babeczki na planszę, budzi się jeden kot, potem drugi. Koty czują babeczki i chcą je zdobyć – tu zaczyna się walka: kapibara zbiera babeczki, koty próbują ją złapać, ale są zaspane, więc nie biegają, tylko używają innych metod.
+- Szary kot: ma pilot (patyczek z czerwoną kulką jak do samochodzików), steruje kartonem. Za 1. razem karton pojawia się zamknięty, otwiera się, w środku armata strzelająca kaczuszkami do kąpieli. Kapibara rzuca babeczkami w armatę, żeby ją zapchać → armata wybucha → koty od dźwięku uciekają albo mdleją (Julia jeszcze nie wie, co lepsze).
+- Limonkowy kot: ma skrzypce; co nimi robi – Julia poprosiła o 3 propozycje (nie za dużo na planszy). Przed końcem kapibara pozbywa się jego skrzypiec – jak, Julia wymyśli później.
+- Jeśli trzeba, można powiększyć widok (zmniejszyć kapibarę itd.), żeby wszystko się zmieściło – Julia się zgadza.
+- Po przejściu: następna mapa (najpierw trzeba przejść ten poziom).
+
+Boss na końcu części 1 (jej słowa): duży niebieski kot, tworzy kraty; kapibara musi omijać pole, na które spadają kraty; kot rzuca blokadami. Żeby go pokonać, kapibara zbiera 3 wskazówki ZEGARA i ustawia na zegarze północ, „ale nie ustawia zwyczajnie” – jak, poda Julia. NIE sugerować.
+
+Pomysł na kiedyś (NIE podawać Julii, dopóki sama nie zapyta): kot strzelający z pistoletów na wodę (nie niebieski). Wilków ma nie być.
 
 ## Grafiki z ComfyUI (folder `grafiki/`)
 - Julia robi grafiki sama na swoim komputerze w ComfyUI. Claude nie ma dostępu do ComfyUI.
