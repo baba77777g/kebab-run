@@ -36,12 +36,13 @@ Kolejność map po zmianie (Julia: „zamień mapkę 4 i 5, niech mini bossy bę
 
 Mapa z mini bossami (jej opis, 8.12.2026):
 - Fazy 1–2: Julia jeszcze wymyśli. „Te same koty” (do potwierdzenia, czy chodzi o fazy 1–2).
-- Ekran/tło przesuwa się razem z kapibarą, kapibara idzie od dołu w górę. Plansza: blat stołu obiadowego z obrusem w ogrodzie (bieganie z końca na koniec ma sens). Zamiast ramki z kwiatów: podłoga z czarnych płytek, na niej potargane poduszki, max 7, duże (pole jest duże, zmieszczą się). Do potwierdzenia: czy to tylko ta nowa mapa (mapa 2 z tarasem bez zmian).
+- Ekran/tło przesuwa się razem z kapibarą, kapibara idzie od dołu w górę. Plansza: blat stołu obiadowego z obrusem w ogrodzie (bieganie z końca na koniec ma sens). Zamiast ramki z kwiatów: podłoga z czarnych płytek, na niej potargane poduszki, max 7, duże (pole jest duże, zmieszczą się). Dotyczy TYLKO nowej mapy; mapa 2 (taras z kwiatami) bez zmian.
 - Faza 3: mini bossy = kot limonkowy i kot jasnoszary (ten jaśniejszy szary; ciemniejszy był na mapie z brązowym kotem). Są 3× większe od zwykłych kotów, a jeśli nadal małe – 4×. Śpią razem na górze planszy, po całym ekranie. Za nimi jest dalsza droga. Innych kotów nie ma.
 - Kapibara próbuje przejść między nimi niesłyszalnie; gracz omija podmuchy z oddechu kotów. Koty i kapibara mają dystans i swoje pole, z którego nie wychodzą (pole niezaznaczone); koty leżą i tylko ruszają łapką.
 - Nagle przylatuje żółty dron, zrzuca babeczki na planszę, budzi się jeden kot, potem drugi. Koty czują babeczki i chcą je zdobyć – tu zaczyna się walka: kapibara zbiera babeczki, koty próbują ją złapać, ale są zaspane, więc nie biegają, tylko używają innych metod.
-- Szary kot: ma pilot (patyczek z czerwoną kulką jak do samochodzików), steruje kartonem. Za 1. razem karton pojawia się zamknięty, otwiera się, w środku armata strzelająca kaczuszkami do kąpieli. Kapibara rzuca babeczkami w armatę, żeby ją zapchać → armata wybucha → koty od dźwięku uciekają albo mdleją (Julia jeszcze nie wie, co lepsze).
-- Limonkowy kot: ma skrzypce; co nimi robi – Julia poprosiła o 3 propozycje (nie za dużo na planszy). Przed końcem kapibara pozbywa się jego skrzypiec – jak, Julia wymyśli później.
+- Szary kot: ma pilot (patyczek z czerwoną kulką jak do samochodzików), steruje kartonem. Za 1. razem karton pojawia się zamknięty, otwiera się, w środku armata strzelająca kaczuszkami do kąpieli. Kapibara rzuca babeczkami w armatę, żeby ją zapchać → armata wybucha → koty od dźwięku UCIEKAJĄ (wybór Julii).
+- Limonkowy kot: ma skrzypce. Wybór Julii: „melodia wabi babeczki” – kiedy kot gra, babeczki powoli suwają się w jego stronę; jak któraś do niego dojedzie, kot ją zjada; kapibara musi je zebrać pierwsza. Na końcu, przed wybuchem armaty, kapibara pozbywa się jego skrzypiec – jak, Julia wymyśli później.
+- Grafiki nowej mapy: najpierw proste zastępcze kształty (żeby dało się grać i testować), potem podmiana na obrazki Julii z ComfyUI.
 - Jeśli trzeba, można powiększyć widok (zmniejszyć kapibarę itd.), żeby wszystko się zmieściło – Julia się zgadza.
 - Po przejściu: następna mapa (najpierw trzeba przejść ten poziom).
 
