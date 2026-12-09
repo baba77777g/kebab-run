@@ -58,10 +58,6 @@ Boss na końcu części 1 (jej słowa): duży niebieski kot, tworzy kraty; kapib
 
 Pomysł na kiedyś (NIE podawać Julii, dopóki sama nie zapyta): kot strzelający z pistoletów na wodę (nie niebieski). Wilków ma nie być.
 
-## Głaskanie zwierząt i osiągnięcia (prośba Julii z 9.12.2026, szczegóły do ustalenia)
-- Można wybrać gatunek zwierzęcia i je głaskać. 20 pogłaskań → osiągnięcie, 50 → osiągnięcie.
-- To zwykłe osiągnięcia kolekcjonerskie (nie za punkty umiejętności). W trakcie gry nie widać, jakie osiągnięcia istnieją.
-
 ## Grafiki z ComfyUI (folder `grafiki/`)
 - Julia robi grafiki sama na swoim komputerze w ComfyUI. Claude nie ma dostępu do ComfyUI.
 - Najprościej: Julia wysyła obrazek w rozmowie (jako plik), a Claude sam zapisuje go w `grafiki/`, podłącza, robi commit i push. Julia nie musi sama nic wrzucać na GitHub.
