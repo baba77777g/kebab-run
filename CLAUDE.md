@@ -35,7 +35,15 @@ Kolejność map po zmianie (Julia: „zamień mapkę 4 i 5, niech mini bossy bę
 1–3 bez zmian; 4 = NOWA mapa z mini bossami; 5 = obecna mapa ruin (koty zielony i brązowy, zwoje); 6 = nowa, opis poda Julia; potem boss.
 
 Mapa z mini bossami (jej opis, 8.12.2026):
-- Fazy 1–2: Julia jeszcze wymyśli. „Te same koty” (do potwierdzenia, czy chodzi o fazy 1–2).
+- Koty na mapach (Julia, 9.12.2026): mapa 1 żółty i bordowy, mapa 2 pomarańczowy i ciemnoróżowy, mapa 3 czerwony i niebieski (ten sam niebieski kot jest potem bossem), mapa 4 tylko mini bossy (w fazach 1–3 innych kotów nie ma), mapa 5 brązowy i ciemnoszary (w kodzie ruiny mają teraz ciemnozielonego i brązowego – do potwierdzenia).
+- Stół ma długość 3 faz; kapibara cały czas biegnie w górę.
+- Faza 1: bieganie w górę i zbieranie punktów – teraz płatki. DO ZAMIANY: Julia nie jest zadowolona z płatków; chce zbierać coś, czego kapibara użyje potem przeciwko skrzypcom (Julia wymyśli). Przeszkody: rozbite szklanki i sztućce (trudno je omijać) oraz rozlane mleko, na którym kapibara się ślizga i biegnie szybciej.
+- Faza 2: dalej bieganie i zbieranie punktów; omijanie literek „Z” (jak przy spaniu w bajkach/anime) – gdy podbiegnie się za blisko, spowalniają. Plansza lekko się trzęsie od chrapania kotów; idzie fala podobna do fali dźwięku – wtedy kapibara musi stanąć i zaczekać, aż przejdzie (ekran się trzęsie), potem biegnie dalej.
+- Faza 3: patrz niżej. Łatwa część (tylko wstęp do animacji z dronem i dalszej walki).
+- Podmuch z oddechu kota: kapibara odlatuje na koniec mapy. Gdy kapibara stanie między kotami → przylatuje żółty dron z babeczkami.
+- Łapa kota: kapibara przegrywa (kot ją przytula, „miziu miziu”), więc nie może być blisko łapek; szansa na to mała.
+- Trafienie kaczuszką: traci 1 życie z 3, jak zawsze.
+- Ile babeczek zapycha armatę: Julia zostawiła Claude'owi (dobrać do trudności całej gry i jej powiedzieć).
 - Ekran/tło przesuwa się razem z kapibarą, kapibara idzie od dołu w górę. Plansza: blat stołu obiadowego z obrusem w ogrodzie (bieganie z końca na koniec ma sens). Zamiast ramki z kwiatów: podłoga z czarnych płytek, na niej potargane poduszki, max 7, duże (pole jest duże, zmieszczą się). Dotyczy TYLKO nowej mapy; mapa 2 (taras z kwiatami) bez zmian.
 - Faza 3: mini bossy = kot limonkowy i kot jasnoszary (ten jaśniejszy szary; ciemniejszy był na mapie z brązowym kotem). Są 3× większe od zwykłych kotów, a jeśli nadal małe – 4×. Śpią razem na górze planszy, po całym ekranie. Za nimi jest dalsza droga. Innych kotów nie ma.
 - Kapibara próbuje przejść między nimi niesłyszalnie; gracz omija podmuchy z oddechu kotów. Koty i kapibara mają dystans i swoje pole, z którego nie wychodzą (pole niezaznaczone); koty leżą i tylko ruszają łapką.
@@ -49,6 +57,10 @@ Mapa z mini bossami (jej opis, 8.12.2026):
 Boss na końcu części 1 (jej słowa): duży niebieski kot, tworzy kraty; kapibara musi omijać pole, na które spadają kraty; kot rzuca blokadami. Żeby go pokonać, kapibara zbiera 3 wskazówki ZEGARA i ustawia na zegarze północ, „ale nie ustawia zwyczajnie” – jak, poda Julia. NIE sugerować.
 
 Pomysł na kiedyś (NIE podawać Julii, dopóki sama nie zapyta): kot strzelający z pistoletów na wodę (nie niebieski). Wilków ma nie być.
+
+## Głaskanie zwierząt i osiągnięcia (prośba Julii z 9.12.2026, szczegóły do ustalenia)
+- Można wybrać gatunek zwierzęcia i je głaskać. 20 pogłaskań → osiągnięcie, 50 → osiągnięcie.
+- To zwykłe osiągnięcia kolekcjonerskie (nie za punkty umiejętności). W trakcie gry nie widać, jakie osiągnięcia istnieją.
 
 ## Grafiki z ComfyUI (folder `grafiki/`)
 - Julia robi grafiki sama na swoim komputerze w ComfyUI. Claude nie ma dostępu do ComfyUI.
