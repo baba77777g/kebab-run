@@ -211,8 +211,28 @@ const CONFIG = {
   catsPerLevel: 1,            // o ile więcej kotów naraz z każdym kolejnym poziomem tej mapy (poz. 1: 3, 2: 4, 3: 5, 4: 6, 5: 7)
   ballStunTime: 1,            // mapka 1, atak: pierwsze dotknięcie pomarańczą ogłusza kota na tyle sekund, drugie wyrzuca go z planszy
   catFreq: 0.65,              // koty pojawiają się o 35% rzadziej (1 = jak dawniej)   // o ile trudniej na każdym kolejnym poziomie (0.1 = 10%)
-  maxLevel: 20,
-  ruinFromLevel: 16,          // od tego poziomu: mapka 4 (ruiny zamku, skrawki i zwoje)
+  maxLevel: 21,
+  ruinFromLevel: 17,          // od tego poziomu: mapka 5 (ruiny zamku, skrawki i zwoje) – przesunięta z mapy 4 bez zmian
+  tableLevel: 16,             // mapa 4: stół z mini bossami (jeden poziom z 3 fazami)
+  tableZoom: [1, 0.8333, 0.6667], // mapa 4: z każdą fazą widok delikatnie się oddala (1 = jak na innych mapach)
+  miniBossScale: 4,           // mapa 4: mini bossy są tyle razy większe od zwykłych kotów (Julia: 3, a jeśli za małe – 4)
+  tableMilkSpeed: 1.5,        // mapa 4, faza 1: na rozlanym mleku kapibara biegnie tyle razy szybciej (i trudno skręcić)
+  tableZRange: 16,            // mapa 4, faza 2: z jakiej odległości literka Z spowalnia
+  tableZSlow: 0.45,           // mapa 4, faza 2: spowolnienie przy literce Z (0.45 = 45% szybkości)
+  tableWaveMin: 4.2,          // mapa 4, faza 2: fala chrapania co tyle sekund (od–do)
+  tableWaveMax: 6.2,
+  tableWaveSpeed: 48,         // mapa 4, faza 2: szybkość fali chrapania
+  tableBreath: 3.6,           // mapa 4, faza 3: co ile sekund każdy śpiący kot dmucha z nosa
+  tablePawR: 9,               // mapa 4, faza 3: jak blisko łapy musi być kapibara, żeby kot ją złapał (przytulenie = koniec gry)
+  tablePawMin: 2.5,           // mapa 4, faza 3: co ile sekund kot rusza łapą (od–do)
+  tablePawMax: 5,
+  tableCupcakes: 5,           // mapa 4: ile babeczek trzeba wrzucić do armaty, żeby wybuchła
+  tableHitR: 14,              // mapa 4: jak blisko armaty musi spaść babeczka, żeby trafić
+  tableDuckEvery: 2.4,        // mapa 4: co ile sekund armata strzela kaczuszką
+  tableDuckSpeed: 62,         // mapa 4: szybkość kaczuszki
+  tableBoxSpeed: 22,          // mapa 4: szybkość kartonu sterowanego pilotem
+  tableViolinTime: 3,         // mapa 4: jak długo limonkowy kot gra na skrzypcach (potem przerwa 3,5–5,5 s)
+  tableLureSpeed: 16,         // mapa 4: jak szybko melodia przyciąga babeczki do limonkowego kota
   spearFromLevel: 11,         // od tego poziomu: włócznie, piasek i lawa
   spearLure: 80,              // z jakiej odległości kot zauważa wbitą włócznię
   spearPlay: 1.6,             // jak długo kot bawi się piórkiem, zanim włócznia się złamie
@@ -1414,7 +1434,7 @@ function newCat(x,y){
   const pair = ruinMode() ? ["catG","catBr"] : spearMode() ? ["catB","catRd"] : balloonMode() ? ["catP","catO"] : ["catR","catY"];
   const n0 = cats.filter(c=>c.type===pair[0]).length, n1 = cats.filter(c=>c.type===pair[1]).length;
   const type = n0===n1 ? pair[Math.random()<.5?0:1] : (n0<n1 ? pair[0] : pair[1]);      // kolory kotów rozkładają się po równo (nie 1 żółty i 5 bordowych)
-  return {x,y,sp:rnd(36,50)*(1+CONFIG.catLevelSpeedStep*(level-1)),type};
+  return {x,y,sp:rnd(36,50)*(1+CONFIG.catLevelSpeedStep*(level-(level>CONFIG.tableLevel ? 1 : 0)-1)),type};      // ruiny po przesunięciu na mapę 5: koty tak samo szybkie jak wcześniej
 }
 function spawnBall(){
   ball = {x:Math.max(T+8,Math.min(W*T-T-8,W*T-player.x)), y:Math.max(T+8,Math.min(H*T-T-8,H*T-player.y)), vx:0, vy:0, z:14, rot:0};      // pomarańcza spada po przeciwnej stronie mapy niż kapibara
@@ -1528,7 +1548,7 @@ function updateFinale(dt){
 }
 function nextLevel(){
   const nl = Math.min(level+1, CONFIG.maxLevel);
-  if (nl===CONFIG.balloonFromLevel || nl===CONFIG.spearFromLevel || nl===CONFIG.ruinFromLevel){ if (!trans) startTrans(); return; }      // zmiana mapy: najpierw animacja przejścia
+  if (nl===CONFIG.balloonFromLevel || nl===CONFIG.spearFromLevel || nl===CONFIG.tableLevel || nl===CONFIG.ruinFromLevel){ if (!trans) startTrans(); return; }      // zmiana mapy: najpierw animacja przejścia
   nextLevelNow();
 }
 function nextLevelNow(){
@@ -1539,6 +1559,7 @@ function nextLevelNow(){
   boostT = 0; boostCD = 0; hurtT = 0; spawnT = CONFIG.firstCatAt;
   for (let i=0;i<3;i++) items.push(newItem());
   banner("POZIOM "+level + (level===CONFIG.ruinFromLevel ? " – ruiny i zwoje!" : level===CONFIG.spearFromLevel ? " – włócznie!" : level===CONFIG.balloonFromLevel ? " – balony z wodą!" : ""));
+  if (tableMode()) tableInit();      // mapa 4: stół z mini bossami
 }
 
 function reset(){
@@ -1575,7 +1596,7 @@ let menuIndex = 0, menuMsg = "", menuMsgT = 0;
 function hasSave(){ try{ return !!localStorage.getItem(SAVE_KEY); }catch(e){ return false; } }
 function saveGame(){
   try{
-    localStorage.setItem(SAVE_KEY, JSON.stringify({v:1,player,items,cats,score,lives,hurtT,spawnT,boostT,boostCD,solid,treeKind,pebbles,grassDots,level,playT,growCnt,orangeOn,ball,fellDone,fellAt,atkForce,attackDone,finaleT,chainN,chainStarted}));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({v:1,mapsV:2,player,items,cats,score,lives,hurtT,spawnT,boostT,boostCD,solid,treeKind,pebbles,grassDots,level,playT,growCnt,orangeOn,ball,fellDone,fellAt,atkForce,attackDone,finaleT,chainN,chainStarted}));
     return true;
   }catch(e){ return false; }
 }
@@ -1583,10 +1604,12 @@ function loadGame(){
   try{
     const d = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (!d || d.v!==1) return false;
+    if (!d.mapsV && d.level>=CONFIG.tableLevel) d.level++;      // stary zapis: ruiny były poziomami 16–20, teraz są 17–21
     player=d.player; items=d.items; cats=d.cats; score=d.score; lives=d.lives; hurtT=d.hurtT; spawnT=d.spawnT;
     boostT=d.boostT; boostCD=d.boostCD; firstPair=false; solid=d.solid; treeKind=d.treeKind||[]; fillTreeKinds(); pebbles=[]; ru = newRu(); grassDots=d.grassDots;
     lvlMoved=true; orangeOn = d.orangeOn!==undefined ? !!d.orangeOn : ((d.growCnt||0)>0 || !!d.fellDone || (d.playT||0)>=CONFIG.zoneAt); zone=null; zoneWait=0; orangeDropT=1; level=d.level||1; playT=d.playT||0; growCnt=d.growCnt||0; ball=d.ball||null;
     fellDone=!!d.fellDone; fellAt = d.fellAt!==undefined ? d.fellAt : (d.fellDone ? CONFIG.fallAt : null); attackDone=!!d.attackDone; { const lg = (d.level>=CONFIG.balloonFromLevel) ? CONFIG.attackAt : (fellAt!==null ? fellAt+CONFIG.attackAt-CONFIG.fallAt : null); atkForce = d.atkForce!==undefined ? d.atkForce : (lg!==null && (d.playT||0)>=lg ? lg : null); } finaleT=0; bigBalloon=null; wave=null; splashes=[]; bannerT=0; spears=[]; stars=[]; puddles=[]; finalEnd=0; chainN=d.chainN||0; chainStarted=!!d.chainStarted; trail=[]; shots=[]; fx=[];
+    if (tableMode()) tableInit();      // mapa 4 po wczytaniu zaczyna się od fazy 1 (punkty i życia zostają)
     state = "play";
     return true;
   }catch(e){ return false; }
@@ -2027,6 +2050,7 @@ function canvasXY(e){
   return [(e.clientX-r.left-cv.clientLeft)*320/cv.clientWidth, (e.clientY-r.top-cv.clientTop)*224/cv.clientHeight];
 }
 function throwAt(e){
+  if (tableMode()){ tableThrow(e); return; }      // mapa 4: rzut babeczką w armatę
   if (ruinMode()){ ruinTap(e); return; }      // mapka 4: dotyk wskazuje miejsce teleportu
   const pre = playT<atkAt();      // mapki 2 i 3 przed atakiem: balonem płoszy się ptaki, włócznią zbija drzewa
   if (state!=="play" || finaleT>0 || !balloonMode() || chainN<=0) return;
@@ -2293,11 +2317,526 @@ function updateZone(dt){
     banner("Nie zdążyłaś! Nowe pole za chwilę");
   }
 }
+// ====== MAPA 4: STÓŁ Z MINI BOSSAMI (według opisu Julii; grafiki zastępcze – potem podmiana na jej obrazki z ComfyUI) ======
+// Jeden poziom (CONFIG.tableLevel) z 3 fazami. Kapibara biegnie po blacie stołu od dołu w górę, plansza przesuwa się razem z nią,
+// a z każdą fazą widok delikatnie się oddala. Faza 1: płatki (DO ZAMIANY – Julia wymyśli, co zbierać), szkło, sztućce, mleko.
+// Faza 2: literki Z spowalniają, fala chrapania – trzeba stanąć. Faza 3: śpiące mini bossy (szary i limonkowy), podmuchy, łapy,
+// żółty dron z babeczkami, karton z armatą (kaczuszki), skrzypce wabią babeczki, babeczki do armaty → wybuch → koty uciekają.
+// TODO (Julia wymyśli): jak kapibara pozbywa się skrzypiec limonkowego kota (ma być przed wybuchem armaty).
+const TB = {                       // plansza jak na innych mapach: ramka 16 px (czarne płytki z poduszkami), stół w polu 288×192 w środku
+  WX: 432, X0: 0, X1: 432,           // świat: blat stołu ma 432 px szerokości – w fazie 3 (najbardziej oddalony widok) wypełnia całe pole
+  EXIT: 40,                          // za kotami: dalsza droga – tu kończy się poziom
+  CATY: 150,                         // przednia krawędź śpiących kotów
+  P3: 390, P2: 1110, P1: 1830,       // granice faz: faza 3 nad P3, faza 2 nad P2, faza 1 nad P1
+  BOT: 1950, START: 1864,            // koniec stołu na dole i start kapibary
+  CAM3: 256,                         // faza 3: środek widoku (koty u góry, cała plansza walki widoczna)
+  GAP0: 192, GAP1: 240               // przejście między kotami
+};
+function tableMode(){ return level===CONFIG.tableLevel; }
+let tb = null;
+function tbMk(rows, pal){
+  const c = document.createElement("canvas"); c.width = rows[0].length; c.height = rows.length; const g = c.getContext("2d");
+  rows.forEach((r,j)=>[...r].forEach((ch,i)=>{ if (pal[ch]){ g.fillStyle = pal[ch]; g.fillRect(i,j,1,1); } }));
+  return c;
+}
+function tbLine(src, col){                       // ciemny kontur 1 px dookoła (jak u kapibary)
+  const c = document.createElement("canvas"); c.width = src.width+2; c.height = src.height+2; const g = c.getContext("2d");
+  for (const [ox,oy] of [[0,1],[2,1],[1,0],[1,2]]) g.drawImage(src, ox, oy);
+  g.globalCompositeOperation = "source-in"; g.fillStyle = col||"#2b1a0e"; g.fillRect(0,0,c.width,c.height);
+  g.globalCompositeOperation = "source-over"; g.drawImage(src, 1, 1);
+  return c;
+}
+const TBS = {};                                  // zastępcze obrazki (pixel art) – potem obrazki Julii
+TBS.petal = tbLine(tbMk([".pp..","pPPp.","pPPPp",".pPp.","..p.."], {p:"#c2457a", P:"#ff9cc8"}), "#7a1f48");
+TBS.glass = tbLine(tbMk([
+  "....w.......","...wBw..w...","..wBBw.wBw..","..wBBBwBBw..",".wBBwBBwBw..","..w..wBBBBw.",".wBw..wBBw..","wBBBw..ww...",".wwBw.......","...w........"],
+  {w:"#f4fbff", B:"#9fd3f0"}), "#4a7890");
+TBS.cut = [
+  tbMk(["............SSSSSS","............S.....","ssssssssssssSSSSSS","............S.....","............SSSSSS"], {s:"#6b7079", S:"#b8bec6"}),   // widelec
+  tbMk(["......SSSSSSSSSSS.","ssssssSSSSSSSSSSSS","ssssssSSSSSSSSSSS.","......SSSSSSSS...."], {s:"#6b7079", S:"#b8bec6"}),            // nóż
+  tbMk(["............SSSS..","...........SSSSSS.","ssssssssssSSSSSSSS","...........SSSSSS.","............SSSS.."], {s:"#6b7079", S:"#b8bec6"})   // łyżka
+].map(c=>tbLine(c, "#3a3e46"));
+TBS.z = tbLine(tbMk(["WWWWWW","....WW","...WW.","..WW..",".WW...","WWWWWW"], {W:"#ffffff"}), "#3a3a66");
+TBS.cake = tbLine(tbMk(["....rr....","..PPPPPP..",".PPWPPPPP.","PPPPPPWPPP","PPPPPPPPPP",".bBbBbBbB.",".BbBbBbBb.","..bBbBbB..","..BbBbBb..","...bbbb..."],
+  {r:"#d8263a", P:"#ff8cc0", W:"#fff0f6", b:"#a0642c", B:"#c88a4a"}), "#4a2410");
+TBS.duck = tbLine(tbMk(["...YYY....","..YYYYY...","..YYKYYOO.","..YYYYYOO.","Y..YYYY...","YYYYYYYYY.","YYYYYYYYYY",".YYYYYYYY.","..YYYYYY.."],
+  {Y:"#ffd84a", K:"#222222", O:"#ff8a1f"}), "#7a5a00");
+TBS.drone = [0,1].map(f=>tbLine(tbMk([
+  f ? "..GGG..............GGG.." : "GGGGG..............GGGGG",
+  "..K..................K..","..KKKKKKKKKKKKKKKKKKKK..","....YYYYYYYYYYYYYYYY....","...YYYYYYKKKKYYYYYYYY...","...YYYYYYKbbKYYYYYYYY...","....YYYYYYYYYYYYYYYY....","........KK....KK........"],
+  {G:"#c9c9d0", K:"#2a2a30", Y:"#ffd23f", b:"#5ab0ff"}), "#3a3000"));
+TBS.remote = tbLine(tbMk([".r...",".r...","..s..","..s..","KKKKK","KkKkK","KKKKK","KkkkK","KKKKK"], {r:"#e0303a", s:"#9a9aa0", K:"#1d1d22", k:"#4a4a55"}), "#000000");
+TBS.violin = tbLine(tbMk(["..n..","..n..","..n..",".nnn.","BBBBB","BLBLB","BBBBB",".BBB.","BBBBB","BLBLB","BBBBB",".BBB."], {n:"#3a2210", B:"#8a4a1e", L:"#c07a3a"}), "#2a1408");
+TBS.note = tbMk(["..KK","..KL","..K.","..K.","KKK.","KKK."], {K:"#2f6a12", L:"#2f6a12"});
+const TB_MINI = [mkSleepCat(LOBBY_COLORS[7][0], LOBBY_COLORS[7][1], false, false), mkSleepCat(LOBBY_COLORS[11][0], LOBBY_COLORS[11][1], false, false)];   // szary (jaśniejszy) i limonkowy
+const TB_PILLOWS = (()=>{                       // potargane poduszki na podłodze w ramce (max 7)
+  const cols = [["#e8d8b8","#b8a47c"],["#d9a0a8","#a87078"],["#a9c4a0","#789870"],["#e0c060","#b0902a"],["#b8a6d8","#8a78b0"],["#7fb8b8","#508888"],["#d08a5a","#a0603a"]];
+  const pos = [[8,46],[8,112],[8,176],[312,34],[312,84],[312,136],[312,186]];
+  return cols.map(([m,sh],i)=>{
+    const w = 13+(i%2), h = 20+((i*5)%5), W = w+4, H = h+4, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+      const dx = (x-W/2+0.5)/(w/2), dy = (y-H/2+0.5)/(h/2), bump = 0.12*Math.sin(x*1.9+i)+0.12*Math.cos(y*1.4+i*2);
+      const d = Math.pow(Math.abs(dx),3)+Math.pow(Math.abs(dy),3);
+      if (d < 1+bump){ g.fillStyle = d > 0.6+bump ? sh : m; g.fillRect(x,y,1,1); }
+    }
+    g.fillStyle = sh;
+    for (let k=0;k<2;k++){ const a = i+k*2.3, l = 3+((i+k)%3); for (let q=0;q<l;q++) g.fillRect(Math.round(W/2+Math.cos(a)*q), Math.round(H/2+Math.sin(a)*q), 1, 1); }      // zmięcia
+    for (const [qx,qy] of [[0,0],[W-2,0],[0,H-2],[W-2,H-2]]) g.fillRect(qx,qy,2,2);      // frędzle w rogach
+    return {c, x:pos[i][0], y:pos[i][1], a:((i*37)%7-3)*0.06};
+  });
+})();
+function tbDrawFrame(){                          // ramka 16 px jak na innych mapach: czarne płytki i poduszki (zamiast kwiatów)
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,320,224); ctx.rect(16,16,288,192); ctx.clip("evenodd");
+  ctx.fillStyle = "#2a2a30"; ctx.fillRect(0,0,320,224);
+  for (let y=0;y<224;y+=16) for (let x=0;x<320;x+=16){
+    if (x>0 && x<304 && y>0 && y<208) continue;
+    ctx.fillStyle = ((x/16+y/16)&1) ? "#131317" : "#0d0d10"; ctx.fillRect(x+1, y+1, 15, 15);
+    ctx.fillStyle = "#24242b"; ctx.fillRect(x+2, y+2, 3, 1);
+  }
+  for (const p of TB_PILLOWS){ ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.drawImage(p.c, -Math.round(p.c.width/2), -Math.round(p.c.height/2)); ctx.restore(); }
+  ctx.restore();
+}
+function tbMilk(rx, ry){                          // plama rozlanego mleka (piksele, nierówny brzeg)
+  const W = Math.ceil(rx*2)+4, H = Math.ceil(ry*2)+4, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), s = rnd(0,6);
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+    const dx = (x-W/2+0.5)/rx, dy = (y-H/2+0.5)/ry, a = Math.atan2(dy,dx), d = dx*dx+dy*dy, e = 1+0.18*Math.sin(a*3+s)+0.1*Math.sin(a*5+s*2);
+    if (d < e*e){ g.fillStyle = d > (e-0.22)*(e-0.22) ? "#e2e2da" : ((x+y)%9===0 ? "#ffffff" : "#fbfbf6"); g.fillRect(x,y,1,1); }
+  }
+  return c;
+}
+function tbCatW(){ return Math.round(54*CONFIG.miniBossScale/3); }
+function tbCatRect(c){ const h = Math.round(19*CONFIG.miniBossScale/3); return {x:c.x, y:TB.CATY-h, w:tbCatW(), h}; }
+function tbNose(c){ const r = tbCatRect(c); return {x: c.flip ? r.x+r.w*0.15 : r.x+r.w*0.85, y: r.y+r.h*0.55}; }
+function tbPawTip(p){
+  const k = p.st==="swipe" ? Math.sin(Math.min(1, p.t/0.3)*Math.PI) : 0;
+  return {x:p.x, y:TB.CATY + 2 + 14*k};
+}
+function tbLimeMouth(){ const c = tb.cats[1]; return tbNose(c); }
+function tbScreen(x,y){ return {x:(x-tb.camX)*tb.z+160, y:(y-tb.camY)*tb.z+112}; }
+function tbWorld(sx,sy){ return {x:(sx-160)/tb.z+tb.camX, y:(sy-112)/tb.z+tb.camY}; }
+function tbSegDist(px,py,ax,ay,bx,by){ const vx = bx-ax, vy = by-ay, l = vx*vx+vy*vy, t = l ? Math.max(0,Math.min(1,((px-ax)*vx+(py-ay)*vy)/l)) : 0; return Math.hypot(px-ax-vx*t, py-ay-vy*t); }
+
+function tableInit(){
+  const cw = tbCatW();
+  tb = {z:CONFIG.tableZoom[0], camX:TB.WX/2, camY:0, maxPh:1, stage:"run", t:0,
+    petals:[], glass:[], cutl:[], milk:[], zs:[], waves:[], waveT:3,
+    slipT:0, vx:0, vy:0, slowT:0, shake:0,
+    puffs:[], blow:null, drone:null, drops:[], cakes:[], carry:0, ducks:[], box:null, plugs:0, shots:[], notes:[], parts:[],
+    hug:null, flee:null, boomT:0, violin:{t:rnd(2,3), play:0},
+    cats:[{x:TB.GAP0-cw, flip:false, spr:TB_MINI[0], awake:0, br:0}, {x:TB.GAP1, flip:true, spr:TB_MINI[1], awake:0, br:CONFIG.tableBreath/2}],
+    paws:[]};
+  for (const c of tb.cats) for (const f of (c.flip ? [0.34,0.7] : [0.3,0.66])) tb.paws.push({c, x:Math.round(c.x+cw*f), st:"rest", t:0, cd:rnd(1.5,4)});
+  player.x = TB.WX/2; player.y = TB.START; player.dir = 1; player.moving = false; player.step = 0;
+  items = []; cats = []; lvlMoved = false; playT = 0; hurtT = 0; boostT = 0;
+  // faza 1: rzędy szkła i sztućców, w każdym rzędzie zostaje wolne przejście
+  for (let y=TB.P1-50; y>TB.P2+40; y-=rnd(44,58)){
+    const lane = rnd(TB.X0+30, TB.X1-30), n = 1 + Math.floor(Math.random()*4);
+    for (let i=0;i<n;i++){
+      let x = 0, k = 0; do { x = rnd(TB.X0+14, TB.X1-14); } while (Math.abs(x-lane) < 30 && ++k < 20);
+      if (Math.abs(x-lane) < 30) continue;
+      const yy = y + rnd(-8,8);
+      if (Math.random() < 0.5) tb.glass.push({x, y:yy}); else tb.cutl.push({x, y:yy, a:rnd(-0.6,0.6)+(Math.random()<.5 ? 0 : Math.PI), k:Math.floor(Math.random()*3)});
+    }
+  }
+  for (let i=0;i<6;i++){ const rx = rnd(16,22), ry = rnd(10,13); tb.milk.push({x:rnd(TB.X0+30,TB.X1-30), y:TB.P2+80+i*(TB.P1-TB.P2-160)/5+rnd(-30,30), rx, ry, c:tbMilk(rx,ry)}); }
+  const freeOf = (x,y)=>tb.glass.every(g=>Math.hypot(g.x-x,g.y-y) > 16) && tb.cutl.every(c=>Math.hypot(c.x-x,c.y-y) > 16);
+  for (let i=0;i<30;i++){ let x = 0, y = 0, k = 0; do { x = rnd(TB.X0+10,TB.X1-10); y = rnd(TB.P2+20, TB.P1-20); } while (!freeOf(x,y) && ++k < 30); tb.petals.push({x, y}); }
+  // faza 2: płatki dalej i literki Z
+  for (let i=0;i<26;i++) tb.petals.push({x:rnd(TB.X0+10,TB.X1-10), y:rnd(TB.P3+30, TB.P2-20)});
+  for (let i=0;i<12;i++) tb.zs.push({x:rnd(TB.X0+16,TB.X1-16), y:TB.P3+50+i*(TB.P2-TB.P3-100)/11+rnd(-20,20), vx:(Math.random()<.5 ? -1 : 1)*rnd(8,14), ph:rnd(0,6)});
+  tb.camY = Math.min(player.y-24, TB.BOT+14-96);
+  banner("Faza 1: zbieraj płatki, omijaj szkło i sztućce!");
+}
+function tbHurt(){
+  if (hurtT > 0) return false;
+  lives--; hurtT = 1.2; beep(150,.25,"sawtooth","cat");
+  if (lives <= 0){ state = "over"; if (score>best){ best = score; try{ localStorage.setItem("pixelgame_best",best); }catch(e){} } }
+  return true;
+}
+function tbFree(x,y){                              // czy kapibara może tu stanąć (stół, granica faz, pola kotów, karton)
+  const st = tb;
+  if (x < TB.X0+8 || x > TB.X1-8) return false;
+  if (y > (st.maxPh===1 ? TB.BOT-10 : st.maxPh===2 ? TB.P2 : TB.P3)) return false;
+  if (y < 10) return false;
+  if (st.maxPh===3 && !st.flee){
+    const gap = x > TB.GAP0+6 && x < TB.GAP1-6;
+    if (y < (gap ? TB.CATY-16 : TB.CATY+8)) return false;
+  }
+  const b = st.box;      // karton: nie wchodzi się w niego (ale gdy przyjedzie na kapibarę, może z niego wyjść)
+  if (b && Math.abs(x-b.x) < 19 && Math.abs(y-b.y) < 14 && !(Math.abs(player.x-b.x) < 19 && Math.abs(player.y-b.y) < 14)) return false;
+  return true;
+}
+function tbHugStart(p){
+  tb.hug = {t:0, p, x0:player.x, y0:player.y}; state = "over";
+  beep(400,.15,"triangle","cat"); beep(600,.2,"triangle","cat");
+  if (score>best){ best = score; try{ localStorage.setItem("pixelgame_best",best); }catch(e){} }
+}
+function tbDroneStart(n){ tb.drone = {x:TB.WX+40, y:TB.CATY+24, drop:n, dropT:0.3, leave:false}; beep(880,.12,"square","misc"); }
+function tableUpdate(dt){
+  const st = tb; if (!st) return;
+  if (!lvlMoved){ const [ix,iy] = dirInput(); if (!(ix||iy)){ tbCamera(dt); return; } lvlMoved = true; }
+  playT += dt; st.t += dt;
+  hurtT = Math.max(0, hurtT-dt); boostT = Math.max(0, boostT-dt); boostCD = Math.max(0, boostCD-dt);
+  st.shake = Math.max(0, st.shake-dt*3);
+  const ph = player.y > TB.P2 ? 1 : player.y > TB.P3 ? 2 : 3;      // faza zależy od tego, jak wysoko jest kapibara
+  if (ph > st.maxPh){
+    st.maxPh = ph; beep(660,.08,"square","collect");
+    if (ph===2){ banner("Faza 2: gdy idzie fala chrapania – stój!"); st.waveT = 2.5; }
+    if (ph===3){ banner("Faza 3: przejdź cicho między kotami"); st.stage = "sneak"; st.waves = []; }
+  }
+  // sterowanie (na mleku kapibara się ślizga: biegnie szybciej, ale trudno skręcić)
+  let [dx,dy,analog] = dirInput();
+  if (st.blow || st.stage==="boom"){ dx = dy = 0; }
+  player.moving = !!(dx||dy);
+  if (dx&&dy&&!analog){ dx *= .7071; dy *= .7071; }
+  if (dx>0) player.dir = 1; if (dx<0) player.dir = -1;
+  const onMilk = st.maxPh===1 && st.milk.some(m=>((player.x-m.x)/m.rx)**2 + ((player.y-m.y)/m.ry)**2 < 1);
+  st.slipT = onMilk ? 0.7 : Math.max(0, st.slipT-dt);
+  st.slowT = Math.max(0, st.slowT-dt);
+  const spd = CONFIG.playerSpeed * (boostT>0 ? CONFIG.boostMultiplier : 1) * (st.slipT>0 ? CONFIG.tableMilkSpeed : 1) * (st.slowT>0 ? CONFIG.tableZSlow : 1);
+  if (st.slipT > 0){ const k = Math.min(1, dt*2.2); st.vx += (dx*spd-st.vx)*k; st.vy += (dy*spd-st.vy)*k; }
+  else { st.vx = dx*spd; st.vy = dy*spd; }
+  if (!st.blow){
+    const nx = player.x + st.vx*dt, ny = player.y + st.vy*dt;
+    if (tbFree(nx, player.y)) player.x = nx; else st.vx = 0;
+    if (tbFree(player.x, ny)) player.y = ny; else st.vy = 0;
+  }
+  if (player.moving || Math.hypot(st.vx,st.vy) > 5) player.step += dt*10;
+  // płatki = punkty
+  st.petals = st.petals.filter(p=>{
+    if (Math.hypot(p.x-player.x, p.y-player.y) < 9){ score += CONFIG.orangePoints; beep(880,.07,"square","collect"); beep(1320,.1,"square","collect"); return false; }
+    return true;
+  });
+  // faza 1: rozbite szkło i sztućce – wbiegnięcie zabiera 1 życie
+  if (st.maxPh===1 && state==="play"){
+    let hit = st.glass.some(g=>Math.hypot(g.x-player.x, g.y-player.y) < 9);
+    if (!hit) hit = st.cutl.some(c=>{ const L = 9, ca = Math.cos(c.a)*L, sa = Math.sin(c.a)*L; return tbSegDist(player.x, player.y, c.x-ca, c.y-sa, c.x+ca, c.y+sa) < 5; });
+    if (hit) tbHurt();
+  }
+  // faza 2: literki Z spowalniają, fale chrapania – kto się rusza, gdy fala przechodzi, traci 1 życie
+  if (st.maxPh===2 && state==="play"){
+    for (const q of st.zs){
+      q.x += q.vx*dt; if (q.x < TB.X0+10 || q.x > TB.X1-10){ q.vx *= -1; q.x = Math.max(TB.X0+10, Math.min(TB.X1-10, q.x)); }
+      q.ph += dt*2;
+      if (Math.hypot(q.x-player.x, q.y+Math.sin(q.ph)*3-player.y) < CONFIG.tableZRange) st.slowT = 0.3;
+    }
+    st.waveT -= dt;
+    if (st.waveT <= 0){ st.waves.push({y:st.camY-192/st.z/2-24, hit:false}); st.waveT = rnd(CONFIG.tableWaveMin, CONFIG.tableWaveMax); beep(90,.35,"sawtooth","cat"); }
+    for (const w of st.waves){
+      w.y += CONFIG.tableWaveSpeed*dt;
+      const d = Math.abs(w.y-(600-Math.sqrt(Math.max(0, 600*600-(player.x-TB.WX/2)**2)))-player.y);      // fala jest wygięta jak fala dźwięku
+      if (d < 40) st.shake = Math.max(st.shake, 1);
+      if (d < 16 && !w.hit && player.moving){ w.hit = true; tbHurt(); }
+    }
+    st.waves = st.waves.filter(w=>w.y < st.camY+192/st.z/2+40);
+  }
+  if (st.maxPh===3 && state==="play") tbPhase3(dt);
+  for (const p of st.parts){ p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 120*dt; p.t += dt; }
+  st.parts = st.parts.filter(p=>p.t < p.life);
+  for (const n of st.notes){ n.t += dt; n.y -= 14*dt; n.x += n.vx*dt; }
+  st.notes = st.notes.filter(n=>n.t < 1.4);
+  tbCamera(dt);
+}
+function tbPhase3(dt){
+  const st = tb;
+  // łapy kotów: łapa unosi się, potem zgarnia – złapana kapibara jest przytulana i gra się kończy
+  if (!st.flee) for (const p of st.paws){
+    p.t += dt;
+    if (p.st==="rest"){ p.cd -= dt; if (p.cd <= 0){ p.st = "lift"; p.t = 0; } }
+    else if (p.st==="lift"){ if (p.t >= 0.55){ p.st = "swipe"; p.t = 0; } }
+    else if (p.st==="swipe"){
+      const tip = tbPawTip(p);
+      if (!st.blow && Math.hypot(tip.x-player.x, tip.y-player.y) < CONFIG.tablePawR){ tbHugStart(p); return; }
+      if (p.t >= 0.3){ p.st = "rest"; p.t = 0; p.cd = rnd(CONFIG.tablePawMin, CONFIG.tablePawMax); }
+    }
+  }
+  // śpiące koty oddychają: podmuch z nosa w stronę przejścia
+  if (st.stage==="sneak"){
+    for (const c of st.cats){
+      c.br += dt;
+      if (c.br >= CONFIG.tableBreath){ c.br -= CONFIG.tableBreath; const n = tbNose(c); st.puffs.push({x:n.x, y:n.y, vx:(c.flip ? -1 : 1)*46, vy:24, t:0}); }
+    }
+    if (!st.blow && player.x > TB.GAP0+4 && player.x < TB.GAP1-4 && player.y < TB.CATY-4){      // kapibara stoi między kotami: przylatuje dron
+      st.stage = "drone"; st.t = 0; st.puffs = []; tbDroneStart(6);
+      banner("Żółty dron z babeczkami!");
+    }
+  }
+  st.puffs = st.puffs.filter(p=>{
+    p.t += dt; p.x += p.vx*dt; p.y += p.vy*dt;
+    if (!st.blow && Math.hypot(p.x-player.x, p.y-player.y) < 8+p.t*6){ st.blow = {t:0, x0:player.x, y0:player.y}; beep(300,.2,"sawtooth","hit"); }
+    return p.t < 0.95;
+  });
+  if (st.blow){                                    // podmuch: kapibara odlatuje na dół, tam gdzie zaczyna się faza 3
+    st.blow.t += dt; const k = Math.min(1, st.blow.t/0.7);
+    player.y = st.blow.y0 + (TB.P3-14-st.blow.y0)*(1-(1-k)*(1-k));
+    if (k >= 1) st.blow = null;
+  }
+  // dron zrzuca babeczki
+  const d = st.drone;
+  if (d){
+    const tx = d.leave ? -60 : TB.WX/2;
+    d.x += Math.sign(tx-d.x)*Math.min(Math.abs(tx-d.x), 130*dt);
+    if (!d.leave){
+      if (Math.abs(d.x-tx) < 130){ d.dropT -= dt; if (d.dropT <= 0 && d.drop > 0){ d.drop--; d.dropT = 0.22; st.drops.push({x:d.x, y:d.y, tx:rnd(TB.X0+16,TB.X1-16), ty:rnd(TB.CATY+34, TB.P3-24), t:0}); beep(620,.05,"triangle","throw"); } }
+      if (d.drop <= 0 && Math.abs(d.x-tx) < 2) d.leave = true;
+    } else if (d.x < -50) st.drone = null;
+  }
+  st.drops = st.drops.filter(q=>{ q.t += dt; if (q.t >= 0.6){ st.cakes.push({x:q.tx, y:q.ty}); return false; } return true; });
+  if (st.stage==="drone"){                          // koty czują babeczki i budzą się: najpierw szary, potem limonkowy
+    st.t += dt;
+    if (st.t > 2.2 && !st.cats[0].awake){ st.cats[0].awake = 1; beep(500,.12,"square","cat"); }
+    if (st.t > 3.0 && !st.cats[1].awake){ st.cats[1].awake = 1; beep(560,.12,"square","cat"); }
+    if (st.t > 3.6){ st.stage = "fight"; st.box = {x:TB.X0-24, y:TB.CATY+72, tx:TB.X0+110, st:"in", t:0, dir:1, turnT:rnd(2,4), fireT:1, shakeT:0}; banner("Zbieraj babeczki i rzucaj nimi w armatę!"); }
+  }
+  // zbieranie babeczek
+  if (st.stage==="drone" || st.stage==="fight") st.cakes = st.cakes.filter(c=>{
+    if (Math.hypot(c.x-player.x, c.y-player.y) < 10){ st.carry++; beep(880,.06,"square","collect"); return false; }
+    return true;
+  });
+  if (st.stage==="fight") tbFight(dt);
+  if (st.stage==="boom"){
+    st.boomT += dt; if (st.box) st.box.shakeT = 0.1;
+    if (st.boomT >= 0.8 && !st.flee){
+      const b = st.box;
+      for (let i=0;i<40;i++){ const a = rnd(0,Math.PI*2), s = rnd(40,140); st.parts.push({x:b.x, y:b.y, vx:Math.cos(a)*s, vy:Math.sin(a)*s-40, t:0, life:rnd(.5,1.1), col:["#ffd23f","#ff8a1f","#b8864e","#3a3a44","#ffffff","#ff8cc0"][i%6]}); }
+      st.shake = 3; st.box = null; st.ducks = []; st.shots = []; st.flee = {t:0};
+      beep(60,.5,"sawtooth","hit"); beep(120,.4,"square","hit");
+    }
+  }
+  if (st.flee){                                     // koty uciekają od huku
+    st.flee.t += dt;
+    if (st.flee.t >= 1.6 && st.stage!=="free"){ st.stage = "free"; banner("Koty uciekły! Biegnij dalej w górę"); }
+  }
+  if (st.stage==="free" && player.y < TB.EXIT && !trans){
+    nextLevel();
+    if (trans){ const p = tbScreen(player.x, player.y); trans.x0 = p.x; trans.y0 = p.y; }
+  }
+}
+function tbFight(dt){
+  const st = tb, b = st.box;
+  // karton sterowany pilotem szarego kota: za pierwszym razem przyjeżdża zamknięty, otwiera się, w środku armata
+  if (b.st==="in"){ b.x += 40*dt; if (b.x >= b.tx){ b.x = b.tx; b.st = "opening"; b.t = 0; beep(300,.15,"triangle","misc"); } }
+  else if (b.st==="opening"){ b.t += dt; if (b.t >= 0.8) b.st = "open"; }
+  else {
+    b.turnT -= dt; if (b.turnT <= 0){ b.dir = Math.random()<.5 ? -1 : 1; b.turnT = rnd(1.6,3.4); }
+    const nx = b.x + b.dir*CONFIG.tableBoxSpeed*dt;
+    if (nx < TB.X0+24 || nx > TB.X1-24 || (Math.abs(nx-player.x) < 22 && Math.abs(b.y-player.y) < 18)) b.dir *= -1; else b.x = nx;
+    b.fireT -= dt;
+    if (b.fireT <= 0){                             // armata strzela kaczuszką w stronę kapibary
+      b.fireT = CONFIG.tableDuckEvery;
+      const a = Math.atan2(player.y-(b.y+8), player.x-b.x);
+      st.ducks.push({x:b.x, y:b.y+8, vx:Math.cos(a)*CONFIG.tableDuckSpeed, vy:Math.sin(a)*CONFIG.tableDuckSpeed, t:0});
+      beep(240,.08,"square","throw");
+    }
+  }
+  b.shakeT = Math.max(0, b.shakeT-dt);
+  st.ducks = st.ducks.filter(q=>{
+    q.t += dt; q.x += q.vx*dt; q.y += q.vy*dt;
+    if (Math.hypot(q.x-player.x, q.y-player.y) < 8){ tbHurt(); return false; }
+    return q.t < 5 && q.y < TB.P3+20 && q.x > TB.X0-10 && q.x < TB.X1+10 && q.y > TB.CATY-10;
+  });
+  // skrzypce limonkowego kota: melodia wabi babeczki – jak któraś dojedzie do kota, kot ją zjada
+  const v = st.violin;
+  if (v.play > 0){
+    v.play -= dt;
+    const m = tbLimeMouth();
+    st.cakes = st.cakes.filter(c=>{
+      const dd = Math.hypot(m.x-c.x, m.y-c.y);
+      if (dd < 12){ beep(220,.08,"square","hit"); for (let i=0;i<8;i++) st.parts.push({x:c.x, y:c.y, vx:rnd(-30,30), vy:rnd(-50,-10), t:0, life:rnd(.3,.6), col:i%2 ? "#ff8cc0" : "#c88a4a"}); return false; }
+      c.x += (m.x-c.x)/dd*CONFIG.tableLureSpeed*dt; c.y += (m.y-c.y)/dd*CONFIG.tableLureSpeed*dt;
+      return true;
+    });
+    if (Math.random() < dt*5) st.notes.push({x:m.x+rnd(-14,4), y:m.y-14, t:0, vx:rnd(-10,10)});
+    if (v.play <= 0) v.t = rnd(3.5,5.5);
+  } else { v.t -= dt; if (v.t <= 0) v.play = CONFIG.tableViolinTime; }
+  // rzucone babeczki: trafiona armata się zapycha, chybiona babeczka spada na stół
+  st.shots = st.shots.filter(s=>{
+    s.t += dt; const k = Math.min(1, s.t/s.dur); s.x = s.sx+(s.tx-s.sx)*k; s.y = s.sy+(s.ty-s.sy)*k;
+    if (k < 1) return true;
+    if (b.st==="open" && Math.hypot(s.tx-b.x, s.ty-(b.y+2)) < CONFIG.tableHitR){
+      st.plugs++; b.shakeT = 0.3; beep(180,.1,"square","hit");
+      for (let i=0;i<6;i++) st.parts.push({x:b.x, y:b.y, vx:rnd(-25,25), vy:rnd(-45,-15), t:0, life:.4, col:"#ff8cc0"});
+      if (st.plugs >= CONFIG.tableCupcakes){ st.stage = "boom"; st.boomT = 0; }
+    } else st.cakes.push({x:s.tx, y:s.ty});
+    return false;
+  });
+  if (!st.drone && !st.drops.length && !st.cakes.length && !st.carry && !st.shots.length) tbDroneStart(4);      // brak babeczek: dron przylatuje znowu
+}
+function tableThrow(e){
+  const st = tb; if (!st || state!=="play" || st.stage!=="fight" || st.carry<=0) return;
+  const [sx,sy] = canvasXY(e), w = tbWorld(sx,sy);
+  const tx = Math.max(TB.X0+6, Math.min(TB.X1-6, w.x)), ty = Math.max(TB.CATY+6, Math.min(TB.P3-6, w.y));
+  st.carry--;
+  const dist = Math.hypot(tx-player.x, ty-player.y);
+  st.shots.push({sx:player.x, sy:player.y-6, x:player.x, y:player.y-6, tx, ty, t:0, dur:Math.max(.15, dist/240)});
+  player.dir = tx>=player.x ? 1 : -1; beep(700,.05,"triangle","throw");
+}
+function tbCamera(dt){
+  const st = tb, zt = CONFIG.tableZoom[st.maxPh-1];
+  st.z += (zt-st.z)*Math.min(1, dt*1.5);
+  const vw = 288/st.z, vh = 192/st.z;          // widok mieści się w polu 288×192 (ramka bez zmian)
+  let ty = (st.maxPh===3 && st.stage!=="free") ? TB.CAM3 : player.y-24;
+  ty = Math.max(vh/2-30, Math.min(TB.BOT+14-vh/2, ty));
+  st.camY += (ty-st.camY)*Math.min(1, dt*4);
+  const tx = Math.max(vw/2, Math.min(TB.WX-vw/2, player.x));
+  st.camX += (tx-st.camX)*Math.min(1, dt*4); st.camX = Math.max(vw/2, Math.min(TB.WX-vw/2, st.camX));
+}
+function tbDrawCat(c, i){
+  const st = tb, r = tbCatRect(c), aw = c.awake && !st.flee;
+  let x = r.x, y = r.y, img = (aw || st.flee) ? c.spr.awake : c.spr;
+  if (st.flee){ const k = st.flee.t; x += (i ? 1 : -1)*k*k*110; y -= k*60; }
+  const h = img===c.spr ? r.h : Math.round(24*CONFIG.miniBossScale/3);
+  const breathe = (st.stage==="sneak" && !c.awake) ? (Math.sin(c.br/CONFIG.tableBreath*Math.PI*2) > 0.6 ? 1 : 0) : 0;
+  ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(Math.round(x+4), TB.CATY-3, r.w-8, 4);
+  ctx.save(); ctx.translate(Math.round(x + (c.flip ? r.w : 0)), Math.round(TB.CATY - h - breathe + (st.flee ? y-r.y : 0))); if (c.flip) ctx.scale(-1,1);
+  ctx.drawImage(img, 0, 0, r.w, h);
+  ctx.restore();
+  if (st.flee) return;
+  if (aw){                                          // szary trzyma pilot, limonkowy skrzypce
+    const n = tbNose(c);
+    if (i===0) ctx.drawImage(TBS.remote, Math.round(n.x-2), Math.round(TB.CATY-12));
+    else { const pl = st.violin.play > 0, wob = pl ? Math.round(Math.sin(tAcc*14)*1.5) : 0; ctx.drawImage(TBS.violin, Math.round(n.x-6), Math.round(TB.CATY-15)); ctx.fillStyle = "#3a2210"; ctx.fillRect(Math.round(n.x-11+wob), Math.round(TB.CATY-10), 10, 1); }
+    if (c.awake < 1.2 && st.stage==="drone") text("!", Math.round(n.x), Math.round(r.y-4), 10, "#ffd23f", "center");
+  } else if (st.stage==="sneak" && Math.floor(tAcc*1.5+i)%3===0){ const n = tbNose(c); ctx.drawImage(TBS.z, Math.round(n.x+(c.flip ? -8 : 2)), Math.round(r.y-10-(tAcc*6+i*5)%6)); }
+}
+function tbDrawPaw(p){                           // łapa: w spoczynku pod pyszczkiem, uniesiona = ostrzeżenie, potem zgarnia w dół
+  const col = LOBBY_COLORS[p.c===tb.cats[0] ? 7 : 11][0], tip = tbPawTip(p), lift = p.st==="lift" ? Math.min(1, p.t/0.2)*4 : 0;
+  const x = Math.round(p.x), yt = Math.round(tip.y-lift), top = TB.CATY-4;
+  if (yt-top > 3){ ctx.fillStyle = "#2b1a0e"; ctx.fillRect(x-3, top, 6, yt-top); ctx.fillStyle = col; ctx.fillRect(x-2, top, 4, yt-top); }
+  ctx.fillStyle = "#2b1a0e"; ctx.fillRect(x-4, yt-3, 8, 5);
+  ctx.fillStyle = col; ctx.fillRect(x-3, yt-2, 6, 3);
+  ctx.fillStyle = "#fff4f0"; ctx.fillRect(x-3, yt, 1, 1); ctx.fillRect(x-1, yt, 2, 1); ctx.fillRect(x+2, yt, 1, 1);
+}
+function tbDrawBox(b){
+  const x = Math.round(b.x + (b.shakeT>0 ? (Math.random()-.5)*3 : 0)), y = Math.round(b.y);
+  const k = b.st==="opening" ? Math.min(1, b.t/0.8) : b.st==="open" ? 1 : 0;
+  ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.fillRect(x-12, y+9, 27, 3);
+  ctx.fillStyle = "#6e4a22"; ctx.fillRect(x-13, y-9, 26, 18);
+  ctx.fillStyle = "#b8864e"; ctx.fillRect(x-12, y-8, 24, 16);
+  ctx.fillStyle = "#a07040"; ctx.fillRect(x-12, y+3, 24, 5);
+  if (k < 1){ ctx.fillStyle = "#e0c08a"; ctx.fillRect(x-1, y-8, 3, 11); }      // taśma
+  if (k > 0){
+    const f = Math.round(7*k);
+    ctx.fillStyle = "#6e4a22"; ctx.fillRect(x-13-f, y-10, f+1, 8); ctx.fillRect(x+12, y-10, f+1, 8);
+    ctx.fillStyle = "#c8965e"; ctx.fillRect(x-12-f, y-9, f, 6); ctx.fillRect(x+13, y-9, f, 6);
+    const L = Math.round(11*k);
+    ctx.fillStyle = "#1d1d22"; ctx.fillRect(x-5, y-6, 10, L+1);
+    ctx.fillStyle = "#4a4a55"; ctx.fillRect(x-4, y-6, 8, L);
+    ctx.fillStyle = "#6a6a78"; ctx.fillRect(x-4, y-6, 2, L);
+    ctx.fillStyle = "#0c0c10"; ctx.fillRect(x-3, y-6+L-2, 6, 2);
+    for (let i=0;i<tb.plugs;i++){ ctx.fillStyle = "#ff8cc0"; ctx.fillRect(x-3+(i%3)*2, y-6+L-3-Math.floor(i/3), 2, 1); }      // zapchana babeczkami
+  }
+}
+function tbDrawPlayer(){
+  const st = tb;
+  if (trans) return;
+  if (!(hurtT<=0 || Math.floor(hurtT*12)%2) && !st.hug) return;
+  let x = player.x, y = player.y, rot = 0;
+  if (st.blow) rot = st.blow.t*14;
+  if (st.hug){ const k = Math.min(1, st.hug.t/0.5), tip = {x:st.hug.p.x, y:TB.CATY+4}; x = st.hug.x0+(tip.x-st.hug.x0)*k; y = st.hug.y0+(tip.y-st.hug.y0)*k; }
+  const bob = player.moving && !st.blow ? Math.abs(Math.sin(player.step))*-2 : 0;
+  ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y+8.5), 9, 1.6, 0, 0, Math.PI*2); ctx.fill();
+  const pw = Math.round(cache.player.width*CONFIG.capybaraScale), ph = Math.round(cache.player.height*CONFIG.capybaraScale);
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y+8-ph/2+bob)); if (rot) ctx.rotate(rot); if (player.dir<0) ctx.scale(-1,1);
+  ctx.drawImage(cache.player, -Math.round(pw/2), -Math.round(ph/2), pw, ph); ctx.restore();
+  if (st.hug && st.hug.t > 0.4){                    // kot przytula kapibarę: miziu miziu
+    for (let i=0;i<3;i++){ const a = st.hug.t*2+i*2.1; text("♥", Math.round(x+Math.cos(a)*12), Math.round(y-12+Math.sin(a*1.3)*4-((st.hug.t*20+i*7)%14)), 8, "#ff5b9a", "center"); }
+    text("miziu miziu", Math.round(x), Math.round(y-26), 7, "#ffd23f", "center");
+  }
+}
+function drawTable(){
+  const st = tb;
+  ctx.fillStyle = "#0b0b0d"; ctx.fillRect(0,0,320,224);
+  if (!st) return;
+  const z = st.z, vw = 288/z, vh = 192/z;
+  let sx = 0, sy = 0;
+  if (state==="play"){
+    if (st.shake > 0){ sx = (Math.random()-.5)*2*st.shake; sy = (Math.random()-.5)*2*st.shake; }
+    if (st.maxPh===2 && Math.sin(tAcc*2.2) > 0.7){ sx += (Math.random()-.5)*1.2; sy += (Math.random()-.5)*1.2; }      // plansza lekko się trzęsie od chrapania
+  }
+  const cx = st.camX, cy = st.camY, L = cx-vw/2-2, R = cx+vw/2+2, U = cy-vh/2-2, D = cy+vh/2+2;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(16,16,288,192); ctx.clip();      // stół tylko w polu gry, ramka jak na innych mapach
+  ctx.translate(160, 112); ctx.scale(z, z); ctx.translate(Math.round(-cx+sx), Math.round(-cy+sy));
+  // podłoga z czarnych płytek
+  ctx.fillStyle = "#2a2a30"; ctx.fillRect(Math.floor(L), Math.floor(U), Math.ceil(R-L)+2, Math.ceil(D-U)+2);
+  for (let y=Math.floor(U/16)*16; y<D; y+=16) for (let x=Math.floor(L/16)*16; x<R; x+=16){
+    ctx.fillStyle = ((x/16+y/16)&1) ? "#131317" : "#0d0d10"; ctx.fillRect(x+1, y+1, 15, 15);
+    ctx.fillStyle = "#24242b"; ctx.fillRect(x+2, y+2, 3, 1);
+  }
+  // blat stołu z obrusem
+  const y0 = Math.max(0, Math.floor(U)), y1 = Math.min(TB.BOT, Math.ceil(D)), tw = TB.X1-TB.X0;
+  if (y1 > y0){
+    ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(TB.X0+2, y0+6, tw+6, y1-y0);
+    ctx.fillStyle = "#cfc6b2"; ctx.fillRect(TB.X0-4, y0, tw+8, y1-y0);
+    ctx.fillStyle = "#f3efe6"; ctx.fillRect(TB.X0, y0, tw, y1-y0);
+    ctx.fillStyle = "#e7e1d4";
+    for (let y=Math.ceil(y0/64)*64; y<y1; y+=64) ctx.fillRect(TB.X0, y, tw, 1);
+    for (let x=TB.X0+56; x<TB.X1; x+=56) ctx.fillRect(x, y0, 1, y1-y0);
+    ctx.fillStyle = "#cfc6b2"; if (U < 4) ctx.fillRect(TB.X0-4, -4, tw+8, 4); if (D > TB.BOT-4) ctx.fillRect(TB.X0-4, TB.BOT, tw+8, 4);
+  }
+  const vis = (y,m)=>y > U-(m||20) && y < D+(m||20);
+  for (const m of st.milk) if (vis(m.y,30)) ctx.drawImage(m.c, Math.round(m.x-m.c.width/2), Math.round(m.y-m.c.height/2));
+  for (const g of st.glass) if (vis(g.y)) ctx.drawImage(TBS.glass, Math.round(g.x-7), Math.round(g.y-6));
+  for (const c of st.cutl) if (vis(c.y)){ const im = TBS.cut[c.k]; ctx.save(); ctx.translate(Math.round(c.x), Math.round(c.y)); ctx.rotate(c.a); ctx.drawImage(im, -Math.round(im.width/2), -Math.round(im.height/2)); ctx.restore(); }
+  for (const p of st.petals) if (vis(p.y)) ctx.drawImage(TBS.petal, Math.round(p.x-3), Math.round(p.y-3+Math.sin(tAcc*4+p.x)*1));
+  for (const c of st.cakes) if (vis(c.y)){ ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(Math.round(c.x-5), Math.round(c.y+5), 10, 2); ctx.drawImage(TBS.cake, Math.round(c.x-6), Math.round(c.y-6)); }
+  // koty (mini bossy) i ich łapy
+  if (vis(TB.CATY, 60)){
+    st.cats.forEach((c,i)=>tbDrawCat(c,i));
+    if (!st.flee) for (const p of st.paws) tbDrawPaw(p);
+  }
+  if (st.box) tbDrawBox(st.box);
+  for (const q of st.ducks){ ctx.save(); ctx.translate(Math.round(q.x), Math.round(q.y)); if (q.vx < 0) ctx.scale(-1,1); ctx.drawImage(TBS.duck, -6, -5); ctx.restore(); }
+  for (const n of st.notes){ ctx.globalAlpha = Math.max(0, 1-n.t/1.4); ctx.drawImage(TBS.note, Math.round(n.x), Math.round(n.y)); ctx.globalAlpha = 1; }
+  tbDrawPlayer();
+  for (const q of st.zs) if (vis(q.y)) ctx.drawImage(TBS.z, Math.round(q.x-4), Math.round(q.y-4+Math.sin(q.ph)*3));
+  for (const s of st.shots){ const arc = Math.sin(Math.PI*Math.min(1, s.t/s.dur))*12; ctx.drawImage(TBS.cake, Math.round(s.x-6), Math.round(s.y-6-arc)); }
+  for (const p of st.puffs){ const r = Math.round(3+p.t*6); ctx.globalAlpha = 0.75*(1-p.t/0.95); ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(p.x-r), Math.round(p.y-r/2), r*2, r); ctx.fillRect(Math.round(p.x-r/2), Math.round(p.y-r), r, r*2); ctx.globalAlpha = 1; }
+  for (const w of st.waves){                       // fala chrapania (jak fala dźwięku)
+    for (let i=0;i<3;i++){
+      const yy = w.y + (i-1)*7;
+      ctx.strokeStyle = "rgba(255,255,255,"+(0.85-i*0.2)+")"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(TB.WX/2, yy-600, 600, Math.PI/2-0.4, Math.PI/2+0.4); ctx.stroke();
+    }
+  }
+  for (const q of st.drops){ const k = q.t/0.6; ctx.drawImage(TBS.cake, Math.round(q.x+(q.tx-q.x)*k-6), Math.round(q.y+(q.ty-q.y)*k*k-6)); }
+  if (st.drone){ const d = st.drone; ctx.drawImage(TBS.drone[Math.floor(tAcc*20)%2], Math.round(d.x-13), Math.round(d.y-5+Math.sin(tAcc*6)*2)); }
+  for (const p of st.parts){ ctx.globalAlpha = Math.max(0, 1-p.t/p.life); ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); ctx.globalAlpha = 1; }
+  if (st.stage==="boom" && st.boomT < 0.8 && st.box){ text("!!!", Math.round(st.box.x), Math.round(st.box.y-14), 10, "#ff5b6e", "center"); }
+  if (st.flee && st.flee.t < 0.6) text("BUM!", TB.WX/2, Math.round(TB.CATY+60), 22, "#ffd23f", "center");
+  ctx.restore();
+  tbDrawFrame();
+  drawTrans();
+  // HUD
+  ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0,0,320,14);
+  text("PUNKTY: "+score,22,10,9,"#ffd23f");
+  text("POZIOM "+level,150,10,9,"#fff","center");
+  text("♥".repeat(Math.max(lives,0)),192,10,9,"#ff5b6e");
+  text("REKORD: "+best,312,10,9,"#fff","right");
+  if (st.stage==="fight" || st.stage==="boom" || (st.stage==="drone" && st.carry)) text("BABECZKI: "+st.carry,6,26,9,"#ff9cc8");
+  ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0,210,320,14);
+  text("CZAS "+fmtTime(playT),6,220,9,"#fff");
+  const m = st.maxPh < 3 ? "Faza "+st.maxPh+"/3" : st.stage==="sneak" ? "Faza 3/3" : st.stage==="drone" ? "Dron!" : st.stage==="fight" ? "Armata: "+st.plugs+"/"+CONFIG.tableCupcakes : st.stage==="boom" ? "BUM!" : "Biegnij w górę!";
+  text(m,314,220,9,"#ffd23f","right");
+  if (bannerT>0 && state!=="paused"){ ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(0,28,320,20); text(bannerText,160,42,10,"#ffd23f","center"); }
+  if (state==="paused"){ ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(0,0,320,224); drawButtons(); if (menuMsgT>0) text(menuMsg,160,190,10,"#fff","center"); }
+  if (state==="over" && (!st.hug || st.hug.t > 1.8)){
+    ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(0,70,320,84);
+    text("KONIEC GRY",160,100,16,"#ff5b6e","center");
+    text("Wynik: "+score+" pkt",160,120,10,"#fff","center");
+    if (Math.floor(tAcc*2)%2) text("SPACJA = jeszcze raz",160,142,10,"#fff","center");
+  }
+}
+// =====================================================
+
 function update(dt){
   if (state==="intro"){ introT += dt; if (introT >= INTRO_END) reset(); return; }
+  if (state==="over" && tableMode() && tb && tb.hug) tb.hug.t += dt;      // mapa 4: kot przytula kapibarę
   if (state!=="play") return;
   tickFx(dt);
   if (trans){ updateTrans(dt); return; }      // przejście między mapami: gra stoi
+  if (tableMode()){ tableUpdate(dt); return; }      // mapa 4: stół z mini bossami ma własną logikę
   if (ruinMode() && ruinFreezeStep(dt)) return;      // mapka 4: czytanie zwojów i teleport zatrzymują grę
   if (!balloonMode() && orangeOn && orangeDropT<0.35 && !fellDone){ orangeDropT += dt; return; }      // chwila przerwy: gra stoi, dopóki pomarańcza nie spadnie na głowę
   if (finaleT>0){ updateFinale(dt); return; }
@@ -3012,6 +3551,7 @@ function drawLobbyGrass(){                                   // trawa i ozdoby n
   }
 }
 function draw(){
+  if (tableMode() && state!=="lobby" && state!=="bye" && state!=="intro"){ drawTable(); return; }      // mapa 4: stół z mini bossami
   const play = state!=="lobby" && state!=="bye" && state!=="intro", sandM = spearMode() && play;
   const roof = balloonMode() && !spearMode() && !ruinMode() && play, ruinM = ruinMode() && play;
   tintLayer("floor", ()=>{

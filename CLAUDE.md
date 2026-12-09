@@ -26,7 +26,7 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 - Kolejność: najpierw 2 nowe mapy i boss na końcu, potem po bossie ekran „Ciąg dalszy wkrótce” (sam napis, kliknięcie wraca do menu), dopiero wtedy wydanie gry.
 - Wydanie: link z GitHub Pages zostaje, a dodatkowo plik .zip do wrzucenia na itch.io (konto zakłada Julia).
 - Gra ma się dać przejść od początku do końca, zanim zostanie wydana. Kolejne mapy z bossami powstaną po wydaniu.
-- Teraz (4 mapy) po poziomie 20 poziom 20 powtarza się bez końca (CONFIG.maxLevel: 20).
+- Teraz (5 map) po poziomie 21 poziom 21 powtarza się bez końca (CONFIG.maxLevel: 21).
 
 ## Opisy Julii do nowych map i bossa (szkic, NIEPEŁNY, nic nie dopowiadać)
 Część 1 gry = 6 map + boss, potem „Ciąg dalszy wkrótce”. Część 2 kiedyś (2. boss: żółty kot – później).
@@ -68,8 +68,9 @@ Pomysł na kiedyś (NIE podawać Julii, dopóki sama nie zapyta): kot strzelają
 ## Płótno i mapy
 - Płótno 960×672, współczynnik GS=3, logiczne 320×224 (kafelek T=16, plansza W=20 × H=14). Ramka każdej mapy ma dokładnie 16 pikseli logicznych.
 - Tła mają 1 blok źródłowy ≈ 1 piksel logiczny (bez rozciągania). Julii się to podoba, nie zmieniaj skali ani rozmiaru rzeki, piasku, tarasu.
-- Mapy: 1 = poziomy 1–5 (trawa), 2 = 6–10 (taras, balony, kwiaty), 3 = 11–15 (piasek, lawa/krew, włócznie), 4 = 16–20 (ruiny zamku).
-- Pixel art jak kapibara (prośba Julii): drobne obrazki są w trakcie gry zmniejszane do rozmiaru rysowania przez `pxImg()`/`pxDraw()` (zaraz pod GRAFIKI), tak że 1 piksel obrazka = 1 piksel planszy. Base64 w pliku zostają bez zmian. Dotyczy: kebab (przedmiot, menu, intro), balony, kamienie, ruiny, bronie z mapy 4, kwiaty i dywany tarasu (ROOF_IMG liczony od razu w menu). Kapibara, koty, ptaki, pomarańcza, woda, piasek i deski bez zmian.
+- Mapy: 1 = poziomy 1–5 (trawa), 2 = 6–10 (taras, balony, kwiaty), 3 = 11–15 (piasek, lawa/krew, włócznie), 4 = poziom 16 (stół z mini bossami, `CONFIG.tableLevel`), 5 = 17–21 (ruiny zamku, `CONFIG.ruinFromLevel` 17, trudność jak wcześniej na 16–20). Stare zapisy z poziomem ≥16 są przy wczytaniu przesuwane o 1 (`mapsV`).
+- Mapa 4 (stół) jest w tym samym polu co inne mapy (ramka 16 px z czarnych płytek i 7 poduszek, stół w polu 288×192). Kod w bloku `// ====== MAPA 4: STÓŁ Z MINI BOSSAMI` (przed `function update`), ustawienia `table…` w CONFIG. Babeczek do zapchania armaty: 5 (`tableCupcakes`). Gdy babeczek zabraknie, dron przylatuje z nowymi. Usuwanie skrzypiec jeszcze nie ma (czeka na Julię). Płatki i grafiki są zastępcze.
+- Pixel art jak kapibara (prośba Julii): drobne obrazki są w trakcie gry zmniejszane do rozmiaru rysowania przez `pxImg()`/`pxDraw()` (zaraz pod GRAFIKI), tak że 1 piksel obrazka = 1 piksel planszy. Base64 w pliku zostają bez zmian. Dotyczy: kebab (przedmiot, menu, intro), balony, kamienie, ruiny, bronie z mapy 5 (ruiny), kwiaty i dywany tarasu (ROOF_IMG liczony od razu w menu). Kapibara, koty, ptaki, pomarańcza, woda, piasek i deski bez zmian.
 
 ## Koty (stan na teraz)
 - Koty ZAWSZE biegną w stronę kapibary, nigdy losowo w bok. Gdy za kamieniem, idą najkrótszą drogą dookoła (pole odległości BFS od kapibary `buildFlow`/`chaseAngle`). Jedyne zamierzone wyjątki: ucieczka przed toczącą się pomarańczą i włócznie na mapie 3. Nie dodawaj losowych ruchów ani obchodzenia na boki.
