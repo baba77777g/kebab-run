@@ -21,6 +21,7 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 3. Po każdej zmianie wyślij jej OBA pliki (gra mobilna i gra na komputer) i zaktualizuj linki do udostępnionych wersji. Bardzo się zdenerwowała, gdy pliki przestały być wysyłane.
 4. Krótkie, rzeczowe podsumowanie po polsku. Napisz, czy testowałeś tylko w headless Chromium, czy na prawdziwych urządzeniach.
 5. Boss i mini bossy: tylko według opisu Julii (sekcja „Opisy Julii…”), niczego nie zgaduj. Wilków nie ma.
+6. Oszczędzaj tokeny (prośba Julii z 13.12.2026): jeśli się da, rób wszystko tak, żeby zużyć jak najmniej jej limitu Claude. Czytaj tylko potrzebne linie (grep, sed -n), nie czytaj od nowa całych dużych plików gry ani długich rozmów, łącz zmiany w jeden test i jeden commit, testuj i rób zrzuty ekranu tylko tyle, ile trzeba do sprawdzenia zmiany, odpowiadaj krótko i nie powtarzaj długich list.
 
 ## Plan wydania (decyzje Julii z 8.12.2026)
 - Kolejność: najpierw 2 nowe mapy i boss na końcu, potem po bossie ekran „Ciąg dalszy wkrótce” (sam napis, kliknięcie wraca do menu), dopiero wtedy wydanie gry.
