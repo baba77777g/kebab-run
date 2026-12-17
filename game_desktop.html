@@ -2868,6 +2868,8 @@ function pxSprite(rows, pal){
 }
 const BONUS_SPR = {
   kawa: pxSprite([".......", "WWWWWW.", "WBBBBWW", "WBBBBW.W", "WWWWWWW", ".WWWWW.", "..LLL.."].map(r=>r.padEnd(8,".")), {W:"#f4f1ea", B:"#6b3b1a", L:"#b9b2a6"}),
+  gw: pxSprite(["..Y..", ".YWY.", "YWWWY", ".YWY.", "Y...Y"], {Y:"#ffd23f", W:"#fff7c2"}),
+  gwm: pxSprite([".Y.", "YWY", ".Y."], {Y:"#ffd23f", W:"#fff7c2"}),
   serce: pxSprite([".OO.OO.", "OYYOYYO", "OWYYYYO", "OYYYYYO", ".OYYYO.", "..OYO..", "...O..."], {O:"#c07a00", Y:"#ffd23f", W:"#fff7c2"})
 };
 function bugsSpawn(x, y){
@@ -2936,7 +2938,8 @@ function drawBonus(){
     ctx.fillStyle = "#1a1a1a"; ctx.fillRect(x-1, y-3, 3, 1); ctx.fillRect(x, y-1, 1, 4); ctx.fillRect(x-2, y, 1, 1); ctx.fillRect(x+2, y+1, 1, 1);
   }
   if (heartT > 0){                               // serduszko: błyszczy wokół kapibary, koty mówią „Oooo sooo cute 🥺”
-    for (let i=0;i<8;i++){ const a = tAcc*3 + i*Math.PI/4, r = 13+Math.sin(tAcc*8+i)*2; ctx.fillStyle = i%2 ? "#fff7c2" : "#ffd23f"; ctx.fillRect(Math.round(player.x+Math.cos(a)*r), Math.round(player.y-4+Math.sin(a)*r*0.8), 1+(i%2), 1+(i%2)); }
+    for (let i=0;i<6;i++){ const a = tAcc*2.5 + i*Math.PI/3, r = 14+Math.sin(tAcc*6+i)*2, st = Math.floor(tAcc*6+i)%3 ? BONUS_SPR.gw : BONUS_SPR.gwm;      // żółte gwiazdki błyszczą wokół kapibary
+      ctx.drawImage(st, Math.round(player.x+Math.cos(a)*r-st.width/2), Math.round(player.y-4+Math.sin(a)*r*0.8-st.height/2)); }
     const used = [];
     for (const c of cats){
       if (c.dead || c.flying || !(c.stunT > 0)) continue;
