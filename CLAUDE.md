@@ -29,11 +29,20 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 - Gra ma się dać przejść od początku do końca, zanim zostanie wydana. Kolejne mapy z bossami powstaną po wydaniu.
 - Teraz (5 map) po poziomie 21 poziom 21 powtarza się bez końca (CONFIG.maxLevel: 21).
 
+## Decyzje i wyjaśnienia Julii (17.12.2026)
+- Gra ma być praktyczna, przyjemna, śmieszna i urocza, w klimacie starych gier pixel art (wężyk na starych telefonach, Chicken Invaders), bez frustracji. Ma być długa.
+- Pomoc kotów dla gracza (zadyszka, ogłuszenie itd.) jest CELOWA: koleżanka Julii nie mogła na telefonie uciec kotom na poziomie 1. Nie traktować tego jako problemu.
+- Pole na poziomach 1–4 ma sens fabularny (skąd pomarańcza spada na głowę). Kary niezwiązane z kotami są w porządku.
+- Czekanie bez zadania to błąd: naprawiać na bieżąco. Ruiny: komplet 9 skrawków = od razu dalej (zrobione). Czas na mapie to czas maksymalny.
+- Łapa kota na mapie 4 to tylko dodatek, wstęp do etapu mini bossów. Każdy gracz ma ją zobaczyć chociaż raz (jak to zapewnić: pytanie do Julii).
+- Mapa 4, faza 3: podmuchy zmniejszone (trafienie i wygląd).
+- Julia pamięta, że punkty z map 1–4 mają się przydać przeciw głównemu bossowi. W opisie z 8.12 było: w fazie 1 mapy 4 zbiera się coś przeciw skrzypcom. Zapytano, co obowiązuje.
+
 ## Opisy Julii do nowych map i bossa (szkic, NIEPEŁNY, nic nie dopowiadać)
 Część 1 gry = 6 map + boss, potem „Ciąg dalszy wkrótce”. Część 2 kiedyś (2. boss: żółty kot – później).
 
 Kolejność map po zmianie (Julia: „zamień mapkę 4 i 5, niech mini bossy będą pierwsze”):
-1–3 bez zmian; 4 = NOWA mapa z mini bossami (jeden poziom z 3 fazami, własna trudność); 5 = obecna mapa ruin – przesunięta CAŁA i NIC w niej nie zmieniać (Julia nazywa jej koty „brązowy i ciemnoszary”, w kodzie to ciemnozielony catG i brązowy catBr – zostają jak są); 6 = nowa, opis poda Julia; potem boss.
+1–3 bez zmian; 4 = NOWA mapa z mini bossami (jeden poziom z 3 fazami, własna trudność); 5 = obecna mapa ruin – przesunięta CAŁA i NIC w niej nie zmieniać (wyjątek od Julii z 17.12: bez czekania po komplecie skrawków) (Julia nazywa jej koty „brązowy i ciemnoszary”, w kodzie to ciemnozielony catG i brązowy catBr – zostają jak są); 6 = nowa, opis poda Julia; potem boss.
 
 Mapa z mini bossami (jej opis, 8.12.2026):
 - Koty na mapach (Julia, 9.12.2026): mapa 1 żółty i bordowy, mapa 2 pomarańczowy i ciemnoróżowy, mapa 3 czerwony i niebieski (ten sam niebieski kot jest potem bossem), mapa 4 tylko mini bossy (w fazach 1–3 innych kotów nie ma), mapa 5 = ruiny bez zmian.

@@ -1015,7 +1015,7 @@ function ruinGotScrap(){
     beep(660,.1,"triangle","collect"); beep(990,.14,"triangle","collect");
     banner(k<2 ? "Zwój "+(k+1)+" złożony!" : "Wszystkie zwoje złożone!");
   }
-  if (ru.scraps===9) banner("Komplet skrawków! Czekaj do końca czasu");
+  if (ru.scraps===9) banner("Komplet skrawków!");
 }
 function ruinStartLevit(){ ru.phase = "levit"; ru.t = 0; ru.freeze = RUIN.levitT; banner("Kapibara czyta zwoje…"); beep(520,.12,"triangle","collect"); }
 function ruinStartFlee(){
@@ -1119,7 +1119,7 @@ function ruinUpdate(dt){
   ru.speedT = Math.max(0, ru.speedT-dt);
   if (ru.phase==="collect"){                    // faza 1 na czas: min. 5 skrawków i min. 15 sekund
     ru.cT = (ru.cT||0) + dt;
-    if (ru.cT >= RUIN.collectTime && ru.scraps >= RUIN.minScraps) ruinStartLevit();
+    if (ru.scraps >= 9 || (ru.cT >= RUIN.collectTime && ru.scraps >= RUIN.minScraps)) ruinStartLevit();      // komplet skrawków: dalej od razu, bez czekania (Julia)
     return;
   }
   if (ru.phase!=="flee") return;
@@ -2577,7 +2577,7 @@ function tbPhase3(dt){
   }
   st.puffs = st.puffs.filter(p=>{
     p.t += dt; p.x += p.vx*dt; p.y += p.vy*dt;
-    if (!st.blow && Math.hypot(p.x-player.x, p.y-player.y) < 8+p.t*6){ st.blow = {t:0, x0:player.x, y0:player.y}; beep(300,.2,"sawtooth","hit"); }
+    if (!st.blow && Math.hypot(p.x-player.x, p.y-player.y) < 4+p.t*3.5)      /* podmuch mniejszy (Julia) */{ st.blow = {t:0, x0:player.x, y0:player.y}; beep(300,.2,"sawtooth","hit"); }
     return p.t < 0.95;
   });
   if (st.blow){                                    // podmuch: kapibara odlatuje na dół, tam gdzie zaczyna się faza 3
@@ -2806,7 +2806,7 @@ function drawTable(){
   tbDrawPlayer();
   for (const q of st.zs) if (vis(q.y)) ctx.drawImage(TBS.z, Math.round(q.x-4), Math.round(q.y-4+Math.sin(q.ph)*3));
   for (const s of st.shots){ const arc = Math.sin(Math.PI*Math.min(1, s.t/s.dur))*12; ctx.drawImage(TBS.cake, Math.round(s.x-6), Math.round(s.y-6-arc)); }
-  for (const p of st.puffs){ const r = Math.round(3+p.t*6); ctx.globalAlpha = 0.75*(1-p.t/0.95); ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(p.x-r), Math.round(p.y-r/2), r*2, r); ctx.fillRect(Math.round(p.x-r/2), Math.round(p.y-r), r, r*2); ctx.globalAlpha = 1; }
+  for (const p of st.puffs){ const r = Math.round(2+p.t*3.5); ctx.globalAlpha = 0.75*(1-p.t/0.95); ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(p.x-r), Math.round(p.y-r/2), r*2, r); ctx.fillRect(Math.round(p.x-r/2), Math.round(p.y-r), r, r*2); ctx.globalAlpha = 1; }
   for (const w of st.waves){                       // fala chrapania (jak fala dźwięku)
     for (let i=0;i<3;i++){
       const yy = w.y + (i-1)*7;
