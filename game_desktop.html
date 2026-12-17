@@ -2844,6 +2844,23 @@ function drawTable(){
 }
 // =====================================================
 
+// ====== PODPOWIEDZI (Julia: krótkie wyjaśnienie w chwili, gdy coś pojawia się pierwszy raz; gra pamięta, co już pokazała)
+let hintSeen = {}; try{ hintSeen = JSON.parse(localStorage.getItem("kebab_hints")||"{}")||{}; }catch(e){}
+const hintQ = [];
+function hint(id, txt){ if (!hintSeen[id] && !hintQ.some(h=>h.id===id)) hintQ.push({id, txt}); }
+function hintsTick(){
+  if (cats.length) hint("koty", "Koty chcą pogilgotać kapibarę – uciekaj!");
+  if (level===1 && playT >= 6) hint("bieg", "Shift – szybki bieg kapibary");
+  if (cats.some(c=>c.leapT>0 && !c.flying)) hint("skok", "Uwaga, kot skacze! Uciekaj w bok");
+  if (cats.some(c=>c.tiredT>0)) hint("zadyszka", "Kot ma zadyszkę – uciekaj, póki odpoczywa!");
+  if (level===1 && playT >= 14) hint("drzewo", "Biegaj z kotem wokół kamienia – zakręci mu się w głowie");
+  if (edgeEv && level <= 5) hint("woda", "Woda z brzegu rozpuszcza koty!");
+  if (gRat) hint("szczur", "Złap szczura – dostaniesz serce!");
+  if (bannerT <= 0 && hintQ.length){
+    const h = hintQ.shift(); hintSeen[h.id] = 1; banner(h.txt); bannerT = 3.5;
+    try{ localStorage.setItem("kebab_hints", JSON.stringify(hintSeen)); }catch(e){}
+  }
+}
 function update(dt){
   if (state==="intro"){ introT += dt; if (introT >= INTRO_END) reset(); return; }
   if (state==="over" && tableMode() && tb && tb.hug) tb.hug.t += dt;      // mapa 4: kot przytula kapibarę
@@ -2851,6 +2868,7 @@ function update(dt){
   tickFx(dt);
   if (trans){ updateTrans(dt); return; }      // przejście między mapami: gra stoi
   if (tableMode()){ tableUpdate(dt); return; }      // mapa 4: stół z mini bossami ma własną logikę
+  hintsTick();
   if (ruinMode() && ruinFreezeStep(dt)) return;      // mapka 4: czytanie zwojów i teleport zatrzymują grę
   if (!balloonMode() && orangeOn && orangeDropT<0.35 && !fellDone){ orangeDropT += dt; return; }      // chwila przerwy: gra stoi, dopóki pomarańcza nie spadnie na głowę
   if (finaleT>0){ updateFinale(dt); return; }

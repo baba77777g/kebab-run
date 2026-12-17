@@ -29,6 +29,9 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 - Gra ma się dać przejść od początku do końca, zanim zostanie wydana. Kolejne mapy z bossami powstaną po wydaniu.
 - Teraz (5 map) po poziomie 21 poziom 21 powtarza się bez końca (CONFIG.maxLevel: 21).
 
+## Cel gry (Julia, 17.12.2026: zapamiętać NA ZAWSZE)
+Celem gry jest ucieczka przed kotami, które chcą pogilgotać kapibarę. Kapibara używa rzeczy kotów na ich mapach, czyli w ich „domach” (miejscach, w których koty najczęściej siedzą) – dlatego łuk, pomarańcza i inne rzeczy. Mapa 1 jest dość prosta i spokojna, bo to początek gry; później dochodzą różne rzeczy.
+
 ## Decyzje i wyjaśnienia Julii (17.12.2026)
 - Gra ma być praktyczna, przyjemna, śmieszna i urocza, w klimacie starych gier pixel art (wężyk na starych telefonach, Chicken Invaders), bez frustracji. Ma być długa.
 - Pomoc kotów dla gracza (zadyszka, ogłuszenie itd.) jest CELOWA: koleżanka Julii nie mogła na telefonie uciec kotom na poziomie 1. Nie traktować tego jako problemu.
@@ -36,7 +39,11 @@ Pisz do mnie po polsku. Gra: HTML5 canvas, pixel art. Kapibara zbiera pomarańcz
 - Czekanie bez zadania to błąd: naprawiać na bieżąco. Ruiny: komplet 9 skrawków = od razu dalej (zrobione). Czas na mapie to czas maksymalny.
 - Łapa kota na mapie 4 to tylko dodatek, wstęp do etapu mini bossów. Każdy gracz ma ją zobaczyć chociaż raz (jak to zapewnić: pytanie do Julii).
 - Mapa 4, faza 3: podmuchy zmniejszone (trafienie i wygląd).
-- Julia pamięta, że punkty z map 1–4 mają się przydać przeciw głównemu bossowi. W opisie z 8.12 było: w fazie 1 mapy 4 zbiera się coś przeciw skrzypcom. Zapytano, co obowiązuje.
+- Punkty: kapibara od początku gry zbiera punkty przeciw GŁÓWNEMU bossowi. Na mapie 4, przed mini bossami (fazy 1–2), zbiera rzeczy przeciw mini bossom.
+- Pole i pomarańcza na głowie to rzecz tylko mapy 1 (dodatek tej mapy).
+- Podpowiedzi zrobione (zatwierdzone): krótki napis, gdy coś pojawia się pierwszy raz, gra pamięta pokazane (`hint()`/`hintsTick()`, localStorage `kebab_hints`).
+- Mapa 1: zgoda na „jedną nowość na poziom” (2–5); co ma dojść – Julia wybiera. Trudność ustawić tak, żeby całość była równa.
+- Łapa (pomysł Julii, niepewny): gracz chociaż raz zostaje cofnięty na start poziomu i wtedy jest trudniej. Czeka na doprecyzowanie.
 
 ## Opisy Julii do nowych map i bossa (szkic, NIEPEŁNY, nic nie dopowiadać)
 Część 1 gry = 6 map + boss, potem „Ciąg dalszy wkrótce”. Część 2 kiedyś (2. boss: żółty kot – później).
