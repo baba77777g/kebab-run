@@ -42,8 +42,10 @@ Celem gry jest ucieczka przed kotami, które chcą pogilgotać kapibarę. Kapiba
 - Punkty: kapibara od początku gry zbiera punkty przeciw GŁÓWNEMU bossowi. Na mapie 4, przed mini bossami (fazy 1–2), zbiera rzeczy przeciw mini bossom.
 - Pole i pomarańcza na głowie to rzecz tylko mapy 1 (dodatek tej mapy).
 - Podpowiedzi zrobione (zatwierdzone): krótki napis, gdy coś pojawia się pierwszy raz, gra pamięta pokazane (`hint()`/`hintsTick()`, localStorage `kebab_hints`).
-- Mapa 1: każdy poziom = poprzedni + jedna nowość (2+, 3+, 4+, 5+ jako finał). NIE wymyślać pomysłów na poziomy (Julia, 17.12): nowości mają pasować do postaci, na których oparta jest gra – wymyśla je Julia. Trudność ustawić tak, żeby całość była równa.
-- Szkic Julii (17.12, NIEPEŁNY): biedronki – latają i coś robią, wychodzą z dużej pomarańczy, gdy urośnie; kawa – np. zwiększa pole wody od rybki; żółte gwiazdki („jak ktoś jest cudowny”) – np. ogłuszają koty. Poziomy i działanie: czeka na Julię.
+- Mapa 1: każdy poziom = poziom 1 + JEDNA własna nowość, NIE sumują się (Julia: inaczej za dużo). Skoki kotów od poziomu 2 zostają jak były. NIE wymyślać pomysłów na poziomy (Julia, 17.12): nowości mają pasować do postaci, na których oparta jest gra – wymyśla je Julia. Trudność ustawić tak, żeby całość była równa.
+- Zrobione (17.12, moduł `// ====== MAPA 1: NOWOŚCI`, ustawienia bug…/coffee…/heart…/bonus… w CONFIG): poziom 3 – czekoladowe biedronki wylatują z dużej pomarańczy, gdy urośnie; koty czasem je gonią i zjadają (wyjątek od „koty zawsze biegną do kapibary”, decyzja Julii). Poziom 4 – czasem leży kawa: przez 20 s rybka chlapie na większe pole. Poziom 5 – czasem leży żółte serduszko: błyszczy wokół kapibary, koty stoją 3 s i mówią „Oooo sooo cute 🥺” (zamiast gwiazdek). Grafiki zastępcze.
+- Koty po kontakcie z wodą rozpuszczają się jak farba (czytelna animacja `drawMelt`, 1,2 s) – prośba Julii.
+- Pole jest na poziomach 1–5 (cała mapa 1).
 - Łapa (pomysł Julii, niepewny): gracz chociaż raz zostaje cofnięty na start poziomu i wtedy jest trudniej. Czeka na doprecyzowanie.
 
 ## Opisy Julii do nowych map i bossa (szkic, NIEPEŁNY, nic nie dopowiadać)

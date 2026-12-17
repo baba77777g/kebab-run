@@ -212,6 +212,18 @@ const CONFIG = {
   ballStunTime: 1,            // mapka 1, atak: pierwsze dotknięcie pomarańczą ogłusza kota na tyle sekund, drugie wyrzuca go z planszy
   catFreq: 0.65,              // koty pojawiają się o 35% rzadziej (1 = jak dawniej)   // o ile trudniej na każdym kolejnym poziomie (0.1 = 10%)
   maxLevel: 21,
+  bugLevel: 3,                // mapa 1: na tym poziomie z dużej pomarańczy wylatują czekoladowe biedronki (Julia)
+  bugCount: 6,                // ile biedronek wylatuje
+  bugChase: 0.3,              // szansa na sekundę, że kot w pobliżu zacznie gonić biedronkę
+  bugChaseTime: 3,            // najdłużej tyle sekund kot goni biedronkę
+  coffeeLevel: 4,             // mapa 1: na tym poziomie czasem leży kawa – rybka chlapie mocniej (Julia)
+  coffeeTime: 20,             // jak długo działa kawa (sekundy)
+  coffeeSplashMul: 1.8,       // ile razy większe pole chlapnięcia rybki po kawie (i do 4 kotów naraz)
+  heartLevel: 5,              // mapa 1: na tym poziomie czasem leży żółte serduszko – koty stają: „Oooo sooo cute 🥺” (Julia)
+  heartTime: 3,               // ile sekund koty stoją po zebraniu serduszka
+  bonusEveryMin: 16,          // kawa / serduszko pojawia się co tyle sekund (od–do)
+  bonusEveryMax: 26,
+  bonusStay: 10,              // ile sekund leży, zanim zniknie
   ruinFromLevel: 17,          // od tego poziomu: mapka 5 (ruiny zamku, skrawki i zwoje) – przesunięta z mapy 4 bez zmian
   tableLevel: 16,             // mapa 4: stół z mini bossami (jeden poziom z 3 fazami)
   tableZoom: [1, 0.8333, 0.6667], // mapa 4: z każdą fazą widok delikatnie się oddala (1 = jak na innych mapach)
@@ -1422,6 +1434,7 @@ function diff(){
 }
 function banner(t){ bannerText = t; bannerT = 3; }
 function resetLevelState(){
+  bonusReset();
   orangeOn = false; zone = null; zoneWait = 0; orangeDropT = 1;
   loseAnim = null; clearT = null; catRespawn = []; lvlMoved = false; playT = 0; growCnt = 0; ball = null; fellDone = false; fellAt = null; atkForce = null; attackDone = false; finaleT = 0; splashes = [];
   chainN = 0; chainStarted = false; trail = []; shots = []; fx = []; flyBirds = []; bigBalloon = null; wave = null;
@@ -1500,7 +1513,7 @@ function updateFinaleBalloon(dt){
       c.x += c.fx*dt; c.y += c.fy*dt; c.spin += dt*10;
       if (c.x < T*0.7 || c.x > W*T-T*0.7 || c.y < T*0.7 || c.y > H*T-T*0.7){   // woda rozpuszcza kota
         const sx = Math.max(T*0.7,Math.min(W*T-T*0.7,c.x)), sy = Math.max(T*0.7,Math.min(H*T-T*0.7,c.y));
-        fx.push({spr:c.type,x:sx-8,y:sy-8,t:0});
+        fx.push({melt:1,spr:c.type,x:sx-8,y:sy-8,t:0});
         splashes.push({x:sx,y:sy,t:0});
         beep(300,.06,"triangle","water");
         return false;
@@ -1524,7 +1537,7 @@ function updateFinaleStars(dt){
     return true;
   });
   if (!stars.length && puddles.every(p=>p.r>=p.max-0.01)){
-    for (const c of cats){ fx.push({spr:c.type,x:c.x-8,y:c.y-8,t:0}); splashes.push({x:c.x,y:c.y,t:0}); }   // woda wsiąka w resztę kotów
+    for (const c of cats){ fx.push({melt:1,spr:c.type,x:c.x-8,y:c.y-8,t:0}); splashes.push({x:c.x,y:c.y,t:0}); }   // woda wsiąka w resztę kotów
     cats = [];
     finalEnd += dt;
     if (finalEnd > 1.6) nextLevel();
@@ -2040,7 +2053,7 @@ function impact(x,y){
   splashes.push({x,y,t:0});
   beep(420,.08,"triangle","water");
   cats = cats.filter(c=>{
-    if (!c.flying && Math.hypot(c.x-x,c.y-y) < R){ fx.push({spr:c.type,x:c.x-8,y:c.y-8,t:0}); return false; }
+    if (!c.flying && Math.hypot(c.x-x,c.y-y) < R){ fx.push({melt:1,spr:c.type,x:c.x-8,y:c.y-8,t:0}); return false; }
     return true;
   });
   pebbles = pebbles.filter(q=>{
@@ -2089,7 +2102,7 @@ function tickFx(dt){
   for (const sp of splashes) sp.t += dt;
   splashes = splashes.filter(sp=>sp.t<0.7);
   for (const f of fx) f.t += dt;
-  fx = fx.filter(f=>f.t<0.5);
+  fx = fx.filter(f=>f.t<(f.melt ? 1.2 : 0.5));
   for (const b of flyBirds) b.t += dt;
   flyBirds = flyBirds.filter(b=>b.t<1.4);
   for (const f of floats) f.t += dt;
@@ -2101,7 +2114,7 @@ function tickFx(dt){
   puddles = puddles.filter(p=>p.t < (p.kill ? 3 : 1.2));
   if (finaleT>0) for (const p of puddles) if (p.kill){
     cats = cats.filter(c=>{
-      if (Math.hypot(c.x-p.x,c.y-p.y) <= p.r){ fx.push({spr:c.type,x:c.x-8,y:c.y-8,t:0}); splashes.push({x:c.x,y:c.y,t:0}); beep(300,.06,"triangle","water"); return false; }
+      if (Math.hypot(c.x-p.x,c.y-p.y) <= p.r){ fx.push({melt:1,spr:c.type,x:c.x-8,y:c.y-8,t:0}); splashes.push({x:c.x,y:c.y,t:0}); beep(300,.06,"triangle","water"); return false; }
       return true;
     });
   }
@@ -2206,12 +2219,13 @@ function updateEdgeEv(dt){
       edgeEv.done = true;
       const it = edgeEv.items[0];
       splashes.push({x:it.tx,y:it.ty,t:0,col:edgeEv.kind===2?"170,15,28":null});
-      const n = edgeHits===0 ? 1 : 2;
-      const victims = cats.filter(c=>!c.dead && !c.flying && Math.hypot(c.x-it.tx,c.y-it.ty) < 26*1.1)      // zasięg chlapnięcia o 10% większy
+      if (coffeeT>0) rings.push({x:it.tx, y:it.ty, r:26*1.1*CONFIG.coffeeSplashMul, t:0});
+      const n = coffeeT>0 ? 4 : edgeHits===0 ? 1 : 2;      // po kawie rybka trafia więcej kotów
+      const victims = cats.filter(c=>!c.dead && !c.flying && Math.hypot(c.x-it.tx,c.y-it.ty) < 26*1.1*(coffeeT>0 ? CONFIG.coffeeSplashMul : 1))      // zasięg chlapnięcia o 10% większy
                           .sort((a,b)=>Math.hypot(a.x-it.tx,a.y-it.ty)-Math.hypot(b.x-it.tx,b.y-it.ty)).slice(0,n);
       if (victims.length){
         edgeHits++;
-        for (const c of victims){ fx.push({spr:c.type,x:c.x-8,y:c.y-8,t:0}); splashes.push({x:c.x,y:c.y,t:0,col:edgeEv.kind===2?"170,15,28":null}); c.dead = true; catRespawn.push(CONFIG.catRespawnTime); }
+        for (const c of victims){ fx.push({melt:1,spr:c.type,x:c.x-8,y:c.y-8,t:0}); splashes.push({x:c.x,y:c.y,t:0,col:edgeEv.kind===2?"170,15,28":null}); c.dead = true; catRespawn.push(CONFIG.catRespawnTime); }
         cats = cats.filter(c=>!c.dead);
       }
       beep(300,.08,"triangle","water");
@@ -2844,6 +2858,116 @@ function drawTable(){
 }
 // =====================================================
 
+// ====== MAPA 1: NOWOŚCI (Julia): poziom 3 czekoladowe biedronki, poziom 4 kawa dla rybki, poziom 5 żółte serduszka
+var bugs = [], bonus = null, bonusCD = 0, coffeeT = 0, heartT = 0, rings = [], meltCol = {};
+function bonusReset(){ bugs = []; bonus = null; bonusCD = rnd(CONFIG.bonusEveryMin, CONFIG.bonusEveryMax); coffeeT = 0; heartT = 0; rings = []; }
+function pxSprite(rows, pal){
+  const c = document.createElement("canvas"); c.width = rows[0].length; c.height = rows.length; const g = c.getContext("2d");
+  rows.forEach((r,y)=>[...r].forEach((ch,x)=>{ if (pal[ch]){ g.fillStyle = pal[ch]; g.fillRect(x,y,1,1); } }));
+  return c;
+}
+const BONUS_SPR = {
+  kawa: pxSprite([".......", "WWWWWW.", "WBBBBWW", "WBBBBW.W", "WWWWWWW", ".WWWWW.", "..LLL.."].map(r=>r.padEnd(8,".")), {W:"#f4f1ea", B:"#6b3b1a", L:"#b9b2a6"}),
+  serce: pxSprite([".OO.OO.", "OYYOYYO", "OWYYYYO", "OYYYYYO", ".OYYYO.", "..OYO..", "...O..."], {O:"#c07a00", Y:"#ffd23f", W:"#fff7c2"})
+};
+function bugsSpawn(x, y){
+  for (let i=0;i<CONFIG.bugCount;i++){ const a = i/CONFIG.bugCount*Math.PI*2; bugs.push({x, y, vx:Math.cos(a)*30, vy:Math.sin(a)*30, t:rnd(0,6), ph:rnd(0,6)}); }
+  hint("biedronki", "Czekoladowe biedronki! Koty czasem je gonią");
+}
+function freeSpot(){
+  for (let k=0;k<40;k++){
+    const x = rnd(T+10, W*T-T-10), y = rnd(T+10, H*T-T-10), tx = Math.floor(x/T), ty = Math.floor(y/T);
+    if (!solid[ty][tx] && Math.hypot(x-player.x, y-player.y) > 50) return {x, y};
+  }
+  return null;
+}
+function bonusTick(dt){
+  coffeeT = Math.max(0, coffeeT-dt); heartT = Math.max(0, heartT-dt);
+  rings = rings.filter(r=>(r.t += dt) < 0.6);
+  for (const b of bugs){                         // biedronki latają po planszy
+    b.t += dt; const tr = Math.sin(b.t*1.7+b.ph)*2.2*dt, c0 = Math.cos(tr), s0 = Math.sin(tr), vx = b.vx;
+    b.vx = vx*c0 - b.vy*s0; b.vy = vx*s0 + b.vy*c0; b.x += b.vx*dt; b.y += b.vy*dt;
+    if (b.x < T+4 || b.x > W*T-T-4) b.vx = -b.vx;
+    if (b.y < T+4 || b.y > H*T-T-4) b.vy = -b.vy;
+    b.x = Math.max(T+4, Math.min(W*T-T-4, b.x)); b.y = Math.max(T+4, Math.min(H*T-T-4, b.y));
+  }
+  for (const c of cats){                         // koty czasem gonią biedronkę i ją zjadają (jest z czekolady)
+    if (c.dead || c.flying){ c.bug = null; continue; }
+    if (c.bug){
+      c.bugT -= dt;
+      if (!bugs.includes(c.bug) || c.bugT <= 0) c.bug = null;
+      else if (Math.hypot(c.bug.x-c.x, c.bug.y-c.y) < 8){ bugs.splice(bugs.indexOf(c.bug), 1); splashes.push({x:c.bug.x, y:c.bug.y, t:0, col:"110,60,25"}); beep(700,.05,"triangle","cat"); c.bug = null; }
+    } else if (bugs.length && !(c.stunT > 0) && Math.random() < CONFIG.bugChase*dt){
+      let best = null, bd = 60; for (const b of bugs){ const d = Math.hypot(b.x-c.x, b.y-c.y); if (d < bd){ bd = d; best = b; } }
+      if (best){ c.bug = best; c.bugT = CONFIG.bugChaseTime; }
+    }
+  }
+  const kind = level===CONFIG.coffeeLevel ? "kawa" : level===CONFIG.heartLevel ? "serce" : null;
+  if (!kind) return;
+  if (bonus){
+    bonus.t += dt;
+    if (bonus.t >= CONFIG.bonusStay) bonus = null;
+    else if (Math.hypot(bonus.x-player.x, bonus.y-player.y) < 11){
+      beep(880,.06,"square","collect"); beep(1180,.08,"square","collect");
+      if (bonus.kind==="kawa") coffeeT = CONFIG.coffeeTime;
+      else { heartT = CONFIG.heartTime; for (const c of cats) if (!c.dead && !c.flying){ c.stunT = Math.max(c.stunT||0, CONFIG.heartTime); c.quietStun = true; c.leapT = 0; c.tiredT = 0; c.bug = null; } }
+      bonus = null; bonusCD = rnd(CONFIG.bonusEveryMin, CONFIG.bonusEveryMax);
+    }
+    return;
+  }
+  bonusCD -= dt;
+  if (bonusCD <= 0){
+    bonusCD = rnd(CONFIG.bonusEveryMin, CONFIG.bonusEveryMax); const p = freeSpot();
+    if (p){ bonus = {kind, x:p.x, y:p.y, t:0}; hint(kind, kind==="kawa" ? "Kawa! Po niej rybka chlapie mocniej" : "Żółte serduszko! Koty staną, bo kapibara jest urocza"); }
+  }
+}
+function drawBonus(){
+  for (const r of rings){ const k = r.t/0.6; ctx.strokeStyle = "rgba(140,210,255,"+(0.85*(1-k))+")"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(Math.round(r.x), Math.round(r.y), r.r*(0.5+0.5*k), 0, Math.PI*2); ctx.stroke(); }
+  if (bonus && !(bonus.t > CONFIG.bonusStay-3 && Math.floor(bonus.t*6)%2)){
+    const s = BONUS_SPR[bonus.kind], bob = Math.round(Math.sin(bonus.t*4));
+    ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(Math.round(bonus.x-3), Math.round(bonus.y+4), 7, 1);
+    ctx.drawImage(s, Math.round(bonus.x-s.width/2), Math.round(bonus.y-s.height/2-1+bob));
+  }
+  for (const b of bugs){                         // czekoladowa biedronka (latająca, cień na ziemi)
+    const x = Math.round(b.x), y = Math.round(b.y-4), fl = Math.floor(b.t*18)%2;
+    ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(x-1, y+6, 3, 1);
+    ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.fillRect(x-3-fl, y-1, 1, 2); ctx.fillRect(x+3+fl, y-1, 1, 2);
+    ctx.fillStyle = "#d7262e"; ctx.fillRect(x-2, y-1, 5, 3); ctx.fillRect(x-1, y-2, 3, 5);
+    ctx.fillStyle = "#1a1a1a"; ctx.fillRect(x-1, y-3, 3, 1); ctx.fillRect(x, y-1, 1, 4); ctx.fillRect(x-2, y, 1, 1); ctx.fillRect(x+2, y+1, 1, 1);
+  }
+  if (heartT > 0){                               // serduszko: błyszczy wokół kapibary, koty mówią „Oooo sooo cute 🥺”
+    for (let i=0;i<8;i++){ const a = tAcc*3 + i*Math.PI/4, r = 13+Math.sin(tAcc*8+i)*2; ctx.fillStyle = i%2 ? "#fff7c2" : "#ffd23f"; ctx.fillRect(Math.round(player.x+Math.cos(a)*r), Math.round(player.y-4+Math.sin(a)*r*0.8), 1+(i%2), 1+(i%2)); }
+    const used = [];
+    for (const c of cats){
+      if (c.dead || c.flying || !(c.stunT > 0)) continue;
+      const bx = c.x-30, by = c.y-22;
+      if (used.some(u=>Math.abs(u.x-bx) < 60 && Math.abs(u.y-by) < 9)) continue;
+      used.push({x:bx, y:by}); text("Oooo sooo cute 🥺", Math.round(Math.max(56, Math.min(264, c.x))), Math.round(Math.max(26, c.y-14)), 7, "#fff", "center");
+    }
+  }
+}
+function meltColor(spr){                         // główny kolor kota (do farby)
+  if (meltCol[spr]) return meltCol[spr];
+  let col = "#c08040";
+  try{ const im = cache[spr], d = im.getContext("2d").getImageData(0,0,im.width,im.height).data, h = {}; let bn = 0;
+    for (let i=0;i<d.length;i+=4){ if (d[i+3] < 200) continue; const s = d[i]+d[i+1]+d[i+2]; if (s < 150 || s > 690) continue; const k = d[i]+","+d[i+1]+","+d[i+2]; h[k] = (h[k]||0)+1; if (h[k] > bn){ bn = h[k]; col = "rgb("+k+")"; } } }catch(e){}
+  return meltCol[spr] = col;
+}
+function drawMelt(f){                            // kot po kontakcie z wodą rozpuszcza się jak farba (Julia)
+  const t = f.t, m = Math.max(0, Math.min(1, (t-0.12)/0.75)), col = meltColor(f.spr), bx = Math.round(f.x), by = Math.round(f.y)+16;
+  tmpX.globalCompositeOperation = "source-over"; tmpX.clearRect(0,0,48,48); tmpX.drawImage(cache[f.spr],0,0);
+  if (t < 0.3){ tmpX.globalCompositeOperation = "source-atop"; tmpX.fillStyle = "rgba(140,210,255,"+(0.65*(1-t/0.3))+")"; tmpX.fillRect(0,0,48,48); tmpX.globalCompositeOperation = "source-over"; }
+  ctx.globalAlpha = t > 0.9 ? Math.max(0, 1-(t-0.9)/0.3) : 1;
+  const pw = Math.round(6+12*m), ph = 1+Math.round(2*m);
+  ctx.fillStyle = col; ctx.fillRect(bx+8-Math.round(pw/2), by-ph+1, pw, ph); if (pw > 4) ctx.fillRect(bx+9-Math.round(pw/2), by-ph, pw-2, 1);
+  for (let x=0;x<16;x++){
+    const sp = 0.55+0.45*Math.abs(Math.sin(x*1.7+f.x*0.13)), mm = Math.min(1, m*(0.6+sp*0.6)), h = Math.max(0, Math.round(16*(1-mm)));
+    if (h > 0) ctx.drawImage(tmpC, x*3, 0, 3, 48, bx+x, by-h, 1, h);
+    const drip = Math.round(3*sp*Math.sin(Math.PI*Math.min(1, m*1.1)));
+    if (drip > 0 && h < 15){ ctx.fillStyle = col; ctx.fillRect(bx+x, by, 1, drip); }
+  }
+  ctx.globalAlpha = 1;
+}
 // ====== PODPOWIEDZI (Julia: krótkie wyjaśnienie w chwili, gdy coś pojawia się pierwszy raz; gra pamięta, co już pokazała)
 let hintSeen = {}; try{ hintSeen = JSON.parse(localStorage.getItem("kebab_hints")||"{}")||{}; }catch(e){}
 const hintQ = [];
@@ -2869,6 +2993,7 @@ function update(dt){
   if (trans){ updateTrans(dt); return; }      // przejście między mapami: gra stoi
   if (tableMode()){ tableUpdate(dt); return; }      // mapa 4: stół z mini bossami ma własną logikę
   hintsTick();
+  bonusTick(dt);
   if (ruinMode() && ruinFreezeStep(dt)) return;      // mapka 4: czytanie zwojów i teleport zatrzymują grę
   if (!balloonMode() && orangeOn && orangeDropT<0.35 && !fellDone){ orangeDropT += dt; return; }      // chwila przerwy: gra stoi, dopóki pomarańcza nie spadnie na głowę
   if (finaleT>0){ updateFinale(dt); return; }
@@ -2886,7 +3011,7 @@ function update(dt){
   if (balloonMode() && !ruinMode() && !chainStarted && playT>=CONFIG.headAt){ chainStarted = true; chainN = 1; }   // łańcuszek balonów
   if (!fellDone && (balloonMode() ? playT>=CONFIG.fallAt : growCnt>=CONFIG.fullGrow)){     // pomarańcza spada, gdy urośnie do pełnego rozmiaru
     fellDone = true; fellAt = playT;
-    if (!balloonMode()){ spawnBall(); banner("Pomarańcza spadła! Zniszcz drzewa, kamyki i koty"); }
+    if (!balloonMode()){ spawnBall(); banner("Pomarańcza spadła! Zniszcz drzewa, kamyki i koty"); if (level===CONFIG.bugLevel) bugsSpawn(ball ? ball.x : player.x, ball ? ball.y : player.y); }
   }
   if (atkForce===null && !ruinMode() && playT>1 && (balloonMode() || fellDone) && treesLeft()===0){      // wszystkie drzewa/ptaki zbite
     if (balloonMode() && !spearMode()){                      // mapka 2: najpierw trzeba wejść na środek mapki, dopiero potem atak kotów
@@ -3008,6 +3133,7 @@ function update(dt){
     }
     if (s.tiredT > 0){ s.tiredT -= dt; const e = CONFIG.tiredTime - s.tiredT; v *= e < CONFIG.tiredSlowPhase ? 1 - e/CONFIG.tiredSlowPhase : 0; if (s.pendStun && e >= CONFIG.tiredSlowPhase){ s.pendStun = false; s.tiredT = 0; s.stunT = CONFIG.stunTime; s.quietStun = true; } }      // zwalnia do zera, potem stoi
     if (s.leapT>0){ s.leapT -= dt; let dA = leadAngle(s) - s.la; while (dA > Math.PI) dA -= 2*Math.PI; while (dA < -Math.PI) dA += 2*Math.PI; s.la += Math.max(-2*dt, Math.min(2*dt, dA)); a = s.la; v = CONFIG.leapSpeed; }      // w skoku kot lekko koryguje kierunek, nie leci w bok
+    else if (s.bug && bugs.includes(s.bug)) a = Math.atan2(s.bug.y-s.y, s.bug.x-s.x);      // mapa 1, poziom 3: kot goni czekoladową biedronkę
     else a = chaseAngle(s);      // kot zawsze biegnie do kapibary (z wyprzedzeniem, a za kamieniem najkrótszą drogą dookoła)
     if (oi===1){                                              // pomarańcza się toczy: koty odskakują i uciekają przed nią
       const ba = Math.atan2(s.y-ball.y, s.x-ball.x); s.hopCD = (s.hopCD||0) - dt;
@@ -3173,7 +3299,9 @@ function drawFlyBirds(){      // mapka 2: spłoszone ptaki odlatują w górę i 
   }
 }
 function drawFx(){
+  drawBonus();
   for (const f of fx){
+    if (f.melt){ drawMelt(f); continue; }
     const k = f.t/0.5, sc = 1-0.5*k;
     tmpX.globalCompositeOperation = "source-over"; tmpX.clearRect(0,0,48,48); tmpX.drawImage(cache[f.spr],0,0);
     tmpX.globalCompositeOperation = "source-atop"; tmpX.fillStyle = "rgba(70,170,255,"+Math.min(.85,.3+k)+")"; tmpX.fillRect(0,0,48,48);
