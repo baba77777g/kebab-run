@@ -1571,6 +1571,20 @@ function nextLevelNow(){
   for (let i=0;i<3;i++) items.push(newItem());
   banner("POZIOM "+level + (level===CONFIG.ruinFromLevel ? " – ruiny i zwoje!" : level===CONFIG.spearFromLevel ? " – włócznie!" : level===CONFIG.balloonFromLevel ? " – balony z wodą!" : ""));
   if (tableMode()) tableInit();      // mapa 4: stół z mini bossami
+  if (level===mapStartLevel(level)) cpScore = score;      // punkty z początku mapy (do powrotu po przegranej)
+  saveGame();      // samozapis na początku każdego poziomu
+}
+// Przegrana (Julia): gra wraca do pierwszego poziomu tej mapy, a nie do poziomu 1. Życia od nowa, punkty jak na początku mapy.
+var cpScore = 0;
+function mapStartLevel(l){
+  return l>=CONFIG.ruinFromLevel ? CONFIG.ruinFromLevel : l>=CONFIG.tableLevel ? CONFIG.tableLevel
+       : l>=CONFIG.spearFromLevel ? CONFIG.spearFromLevel : l>=CONFIG.balloonFromLevel ? CONFIG.balloonFromLevel : 1;
+}
+function restartMap(){
+  const L = mapStartLevel(level), s = cpScore;
+  reset();
+  if (L > 1){ level = L-1; nextLevelNow(); trans = null; }
+  score = s; cpScore = s; saveGame();
 }
 
 function reset(){
@@ -1579,7 +1593,7 @@ function reset(){
   player = {x:W*T/2, y:H*T/2, dir:1, step:0, moving:false};
   items = []; cats = [];
   boostT = 0; boostCD = 0; firstPair = true;
-  score = 0; lives = CONFIG.lives; hurtT = 0; spawnT = CONFIG.firstCatAt; edgeHits = 0; catRespawn = []; edgeEv = null; edgeCD = rnd(CONFIG.edgeEveryMin, CONFIG.edgeEveryMax);
+  score = 0; cpScore = 0; lives = CONFIG.lives; hurtT = 0; spawnT = CONFIG.firstCatAt; edgeHits = 0; catRespawn = []; edgeEv = null; edgeCD = rnd(CONFIG.edgeEveryMin, CONFIG.edgeEveryMax);
   for (let i=0;i<3;i++) items.push(newItem());
   state = "play";
 }
@@ -1607,7 +1621,7 @@ let menuIndex = 0, menuMsg = "", menuMsgT = 0;
 function hasSave(){ try{ return !!localStorage.getItem(SAVE_KEY); }catch(e){ return false; } }
 function saveGame(){
   try{
-    localStorage.setItem(SAVE_KEY, JSON.stringify({v:1,mapsV:2,player,items,cats,score,lives,hurtT,spawnT,boostT,boostCD,solid,treeKind,pebbles,grassDots,level,playT,growCnt,orangeOn,ball,fellDone,fellAt,atkForce,attackDone,finaleT,chainN,chainStarted}));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({v:1,mapsV:2,cpScore,player,items,cats,score,lives,hurtT,spawnT,boostT,boostCD,solid,treeKind,pebbles,grassDots,level,playT,growCnt,orangeOn,ball,fellDone,fellAt,atkForce,attackDone,finaleT,chainN,chainStarted}));
     return true;
   }catch(e){ return false; }
 }
@@ -1616,7 +1630,7 @@ function loadGame(){
     const d = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (!d || d.v!==1) return false;
     if (!d.mapsV && d.level>=CONFIG.tableLevel) d.level++;      // stary zapis: ruiny były poziomami 16–20, teraz są 17–21
-    player=d.player; items=d.items; cats=d.cats; score=d.score; lives=d.lives; hurtT=d.hurtT; spawnT=d.spawnT;
+    player=d.player; items=d.items; cats=d.cats; score=d.score; cpScore = d.cpScore!==undefined ? d.cpScore : d.score; lives=d.lives; hurtT=d.hurtT; spawnT=d.spawnT;
     boostT=d.boostT; boostCD=d.boostCD; firstPair=false; solid=d.solid; treeKind=d.treeKind||[]; fillTreeKinds(); pebbles=[]; ru = newRu(); grassDots=d.grassDots;
     lvlMoved=true; orangeOn = d.orangeOn!==undefined ? !!d.orangeOn : ((d.growCnt||0)>0 || !!d.fellDone || (d.playT||0)>=CONFIG.zoneAt); zone=null; zoneWait=0; orangeDropT=1; level=d.level||1; playT=d.playT||0; growCnt=d.growCnt||0; ball=d.ball||null;
     fellDone=!!d.fellDone; fellAt = d.fellAt!==undefined ? d.fellAt : (d.fellDone ? CONFIG.fallAt : null); attackDone=!!d.attackDone; { const lg = (d.level>=CONFIG.balloonFromLevel) ? CONFIG.attackAt : (fellAt!==null ? fellAt+CONFIG.attackAt-CONFIG.fallAt : null); atkForce = d.atkForce!==undefined ? d.atkForce : (lg!==null && (d.playT||0)>=lg ? lg : null); } finaleT=0; bigBalloon=null; wave=null; splashes=[]; bannerT=0; spears=[]; stars=[]; puddles=[]; finalEnd=0; chainN=d.chainN||0; chainStarted=!!d.chainStarted; trail=[]; shots=[]; fx=[];
@@ -1793,7 +1807,7 @@ addEventListener("keydown",e=>{
     else if (k==="arrowup"||k==="w") menuStep(-1);
     else if ((k==="enter"||k===" ") && !e.repeat) activate(menuIndex);
   } else if ((k===" "||k==="enter") && !e.repeat){
-    if (state==="over") newGame();
+    if (state==="over") restartMap();
     else if (state==="bye"){ state = "lobby"; menuIndex = 0; }
   }
   if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase())) e.preventDefault();
@@ -1966,7 +1980,7 @@ cv.addEventListener("pointermove",e=>{
 cv.addEventListener("pointerdown",e=>{
   if (state==="lobby"||state==="paused"){ const i = hitMenu(e); if (i>=0) activate(i); }
   else if (state==="intro"){ if (TOUCH_SKIP) reset(); }
-  else if (state==="over") newGame();
+  else if (state==="over") restartMap();
   else if (state==="play"){ if (fingerMode && !(balloonMode() && !ruinMode() && playT>=atkAt()) && !(ruinMode() && ru.waitTap)) fingerStart(e); else throwAt(e); }
   else if (state==="bye"){ state = "lobby"; menuIndex = 0; }
 });
