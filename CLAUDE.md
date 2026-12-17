@@ -42,7 +42,8 @@ Celem gry jest ucieczka przed kotami, które chcą pogilgotać kapibarę. Kapiba
 - Punkty: kapibara od początku gry zbiera punkty przeciw GŁÓWNEMU bossowi. Na mapie 4, przed mini bossami (fazy 1–2), zbiera rzeczy przeciw mini bossom.
 - Pole i pomarańcza na głowie to rzecz tylko mapy 1 (dodatek tej mapy).
 - Podpowiedzi zrobione (zatwierdzone): krótki napis, gdy coś pojawia się pierwszy raz, gra pamięta pokazane (`hint()`/`hintsTick()`, localStorage `kebab_hints`).
-- Mapa 1: zgoda na „jedną nowość na poziom” (2–5); co ma dojść – Julia wybiera. Trudność ustawić tak, żeby całość była równa.
+- Mapa 1: każdy poziom = poprzedni + jedna nowość (2+, 3+, 4+, 5+ jako finał). NIE wymyślać pomysłów na poziomy (Julia, 17.12): nowości mają pasować do postaci, na których oparta jest gra – wymyśla je Julia. Trudność ustawić tak, żeby całość była równa.
+- Szkic Julii (17.12, NIEPEŁNY): biedronki – latają i coś robią, wychodzą z dużej pomarańczy, gdy urośnie; kawa – np. zwiększa pole wody od rybki; żółte gwiazdki („jak ktoś jest cudowny”) – np. ogłuszają koty. Poziomy i działanie: czeka na Julię.
 - Łapa (pomysł Julii, niepewny): gracz chociaż raz zostaje cofnięty na start poziomu i wtedy jest trudniej. Czeka na doprecyzowanie.
 
 ## Opisy Julii do nowych map i bossa (szkic, NIEPEŁNY, nic nie dopowiadać)
