@@ -79,6 +79,7 @@ Boss na końcu części 1 (jej słowa): duży niebieski kot, tworzy kraty; kapib
 Pomysł na kiedyś (NIE podawać Julii, dopóki sama nie zapyta): kot strzelający z pistoletów na wodę (nie niebieski). Wilków ma nie być.
 
 ## Grafiki z ComfyUI (folder `grafiki/`)
+- Prompt do czatu z grafikami (Julia, 18.12.2026): plik `PROMPT_GRAFIKI.md`. Grafiki robi się PO KOLEI, jeden element naraz, kolejny dopiero po jej „zatwierdzam”, nic nie pomijać. W kolejnych rozmowach dokładnie opisywać i pamiętać, co ustalono (styl, paleta, rozmiary, zrobione elementy) – zapisywać to tutaj.
 - Julia robi grafiki sama na swoim komputerze w ComfyUI. Claude nie ma dostępu do ComfyUI.
 - Najprościej: Julia wysyła obrazek w rozmowie (jako plik), a Claude sam zapisuje go w `grafiki/`, podłącza, robi commit i push. Julia nie musi sama nic wrzucać na GitHub.
 - Gdy napisze, jak się nazywa plik i gdzie ma być w grze: dopisz go do `const GRAFIKI = {...}` (zaraz pod CONFIG, w OBU plikach) i w miejscu rysowania użyj `gfx("nazwa")`, a gdy zwraca null, rysuj dotychczasową wbudowaną grafikę.
