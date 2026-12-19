@@ -295,7 +295,7 @@ function drawCapySprite(face, fr, sc, fy){      // łapy w punkcie (0,fy); false
 //  w = szerokość pola, t = kiedy kończy się każda klatka (s), run = ostatnia klatka, gdy kapibara biegnie (potem biegnie dalej), head = gdzie leży pomarańcza na głowie [x, góra głowy]
 const CAPY_ACT = {
   rzut:  {img:"kapibara_rzut",  w:60, t:[.05,.2,.26,.32,.42], run:2},      // balon, włócznia, babeczka: zamach, rzut, opadanie, niżej, ugięcie
-  serce: {img:"kapibara_serce", w:68, t:[.07,.21,.32,.42],    run:1, head:[[1.4,7],[-1.1,-4],[0.6,7],[1.4,6]]},      // utrata serca: kuli się, podskok w tył, lądowanie, uszy wracają
+  serce: {img:"kapibara_serce", w:68, t:[.07,.21,.32,.42],    run:1, head:[[1.4,9],[0.1,-3],[0.6,9],[1.4,6]]},      // utrata serca: kuli się, podskok w tył, lądowanie, powrót
 };
 let capyAct = null;
 function capyDo(k, dir){ capyAct = {k, dir, t0: k==="rzut" && capyAct && capyAct.k===k && capyActFrame()>=0 ? tAcc-0.05 : tAcc}; }      // szybkie kliknięcia: od razu rzut, bez zamachu
