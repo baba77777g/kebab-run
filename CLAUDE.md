@@ -85,6 +85,7 @@ Pomysł na kiedyś (NIE podawać Julii, dopóki sama nie zapyta): kot strzelają
 - Gdy napisze, jak się nazywa plik i gdzie ma być w grze: dopisz go do `const GRAFIKI = {...}` (zaraz pod CONFIG, w OBU plikach) i w miejscu rysowania użyj `gfx("nazwa")`, a gdy zwraca null, rysuj dotychczasową wbudowaną grafikę.
 - Przy podłączaniu grafik niczego innego w grze nie zmieniaj. Gdy czegoś nie wiesz albo coś się nie zgadza (rozmiar, miejsce, wygląd), zapytaj Julię, zamiast zgadywać.
 - Grafiki z folderu działają pod linkami GitHub Pages. Pojedynczy plik .html pobrany bez folderu `grafiki/` pokazuje wbudowaną grafikę.
+- KAPIBARA GOTOWA (zatwierdzona przez Julię 19.12.2026) – wzór stylu dla wszystkich kolejnych grafik: `grafiki/kapibara.png`, pola 60×60, 1 piksel obrazka = 1 piksel płótna (960×672), wiersze: bok / przód / tył, kolumny: 0–1 stoi i oddycha, 2–9 chodzi; lewo = odbicie. Paleta: kontur #000000, futro #C5804A, cień #8E4B25, pyszczek #8A5342, ciemne szczegóły #4B2118 i #633128, jasny nos #BD806B. Kod: `drawCapySprite`/`capyFrame`/`capyTurn` pod GRAFIKI. Kierunek patrzenia (`player.face`) to tylko wygląd, zasady gry bez zmian. Menu (kapibara z kebabem) i reszta póz jeszcze stare albo bez osobnej grafiki.
 
 ## Płótno i mapy
 - Płótno 960×672, współczynnik GS=3, logiczne 320×224 (kafelek T=16, plansza W=20 × H=14). Ramka każdej mapy ma dokładnie 16 pikseli logicznych.

@@ -281,10 +281,25 @@ const CONFIG = {
 // Gdy w folderze grafiki/ pojawi się nowy obrazek, a Julia powie, gdzie ma być w grze: wpisz go tutaj (nazwa w grze: "nazwa pliku")
 // i w miejscu rysowania użyj gfx("nazwa") zamiast wbudowanej grafiki. Dopóki plik się nie wczyta (albo go nie ma), gra rysuje swoją wbudowaną grafikę.
 const GRAFIKI = {
+  kapibara: "kapibara.png",
 };
 const GFX = {};
 for (const [k, f] of Object.entries(GRAFIKI)){ const im = new Image(); im.onload = ()=>{ GFX[k] = im; }; im.src = "grafiki/" + encodeURI(f); }
 function gfx(k){ return GFX[k] || null; }
+// =====================================================
+
+// ====== KAPIBARA: grafiki/kapibara.png (pola 60x60, 1 piksel obrazka = 1 piksel płótna, łapy na wysokości 56) ======
+// Wiersze: 0 bok (patrzy w prawo), 1 przodem, 2 tyłem. Kolumny: 0–1 stoi i oddycha, 2–9 idzie.
+const CAPY_HEAD = [[5,6,5,6,7,6,5,4,5,5],[6,7,6,6,5,5,6,6,5,5],[6,7,6,6,5,5,6,6,5,5]];      // na jakiej wysokości pola zaczyna się głowa (tam leży pomarańcza)
+function capyFrame(){ return player.moving ? 2+Math.floor(player.step*1.1)%8 : Math.floor(tAcc/0.6)%2; }
+function capyTurn(dx,dy){      // w którą stronę patrzy: po skosie bokiem, w dół przodem, w górę tyłem
+  const ax = Math.abs(dx), ay = Math.abs(dy); if (!ax && !ay) return;
+  if (player.face ? ax >= ay*0.95 : ay <= ax*1.25) player.face = 0; else player.face = dy>0 ? 1 : 2;
+}
+function drawCapySprite(face, fr, sc, fy){      // łapy w punkcie (0,fy); false = obrazka jeszcze nie ma, gra rysuje wbudowaną kapibarę
+  const im = gfx("kapibara"); if (!im) return false;
+  ctx.drawImage(im, fr*60, face*60, 60, 60, -60/GS/2*sc, fy-56/GS*sc, 60/GS*sc, 60/GS*sc); return true;
+}
 // =====================================================
 
 // ====== PIXEL ART: drobne obrazki rysowane grubymi pikselami jak kapibara (1 piksel obrazka = 1 piksel planszy) ======
@@ -1726,9 +1741,9 @@ function drawIntro(){
     }
   }
   ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(Math.round(cx),G+13.5,15,2,0,0,Math.PI*2); ctx.fill();
-  const pw = Math.round(cache.player.width*sc), ph = Math.round(cache.player.height*sc);
+  const pw = Math.round(cache.player.width*sc), ph = gfx("kapibara") ? 37 : Math.round(cache.player.height*sc);
   ctx.save(); ctx.translate(Math.round(cx), Math.round(cy+14)); ctx.rotate(rot*dir); if (dir<0) ctx.scale(-1,1);
-  ctx.drawImage(cache.player, -Math.round(pw/2), -ph, pw, ph);
+  if (!drawCapySprite(0, running ? 2+Math.floor(t*14)%8 : Math.floor(t/0.6)%2, 2, 0)) ctx.drawImage(cache.player, -Math.round(pw/2), -ph, pw, ph);
   // szczur na głowie kapibary (do chwili, gdy wyskakują koty)
   if (t < 5.8){
     const hop = (t>1.4 && t<3.4) ? Math.abs(Math.sin(t*14))*5 : (running ? Math.abs(Math.sin(t*16+1))*2 : 0);
@@ -2147,14 +2162,14 @@ function throwAt(e){
   if (spearMode()){
     const ox = pre ? player.x : BOW.x, oy = pre ? player.y-6 : BOW.y;      // przed atakiem kapibara rzuca włócznią z ręki, w ataku strzela z łuku
     const ang = Math.atan2(y-oy, x-ox), dist = Math.hypot(x-ox, y-oy);
-    if (pre) player.dir = x>=player.x ? 1 : -1; else bowAng = ang;
+    if (pre){ player.dir = x>=player.x ? 1 : -1; player.face = 0; } else bowAng = ang;
     shots.push({spear:true,pre,ang,sx:ox,sy:oy,x:ox,y:oy,tx:x,ty:y,t:0,dur:Math.max(.2,dist/260)});
     beep(520,.07,"triangle","throw");
     return;
   }
   const dist = Math.hypot(x-player.x, y-player.y);
   shots.push({sx:player.x,sy:player.y-6,x:player.x,y:player.y-6,tx:x,ty:y,t:0,dur:Math.max(.15,dist/240)});
-  player.dir = x>=player.x ? 1 : -1;
+  player.dir = x>=player.x ? 1 : -1; player.face = 0;
   beep(700,.05,"triangle","throw");
 }
 function tickFx(dt){
@@ -2513,7 +2528,7 @@ function tableInit(){
     cats:[{x:TB.GAP0-cw, flip:false, spr:TB_MINI[0], awake:0, br:0}, {x:TB.GAP1, flip:true, spr:TB_MINI[1], awake:0, br:CONFIG.tableBreath/2}],
     paws:[]};
   for (const c of tb.cats) for (const f of (c.flip ? [0.34,0.7] : [0.3,0.66])) tb.paws.push({c, x:Math.round(c.x+cw*f), st:"rest", t:0, cd:rnd(1.5,4)});
-  player.x = TB.WX/2; player.y = TB.START; player.dir = 1; player.moving = false; player.step = 0;
+  player.x = TB.WX/2; player.y = TB.START; player.dir = 1; player.face = 0; player.moving = false; player.step = 0;
   items = []; cats = []; lvlMoved = false; playT = 0; hurtT = 0; boostT = 0;
   // faza 1: rzędy szkła i sztućców, w każdym rzędzie zostaje wolne przejście
   for (let y=TB.P1-50; y>TB.P2+40; y-=rnd(44,58)){
@@ -2576,7 +2591,7 @@ function tableUpdate(dt){
   if (st.blow || st.stage==="boom"){ dx = dy = 0; }
   player.moving = !!(dx||dy);
   if (dx&&dy&&!analog){ dx *= .7071; dy *= .7071; }
-  if (dx>0) player.dir = 1; if (dx<0) player.dir = -1;
+  if (dx>0) player.dir = 1; if (dx<0) player.dir = -1; capyTurn(dx,dy);
   const onMilk = st.maxPh===1 && st.milk.some(m=>((player.x-m.x)/m.rx)**2 + ((player.y-m.y)/m.ry)**2 < 1);
   st.slipT = onMilk ? 0.7 : Math.max(0, st.slipT-dt);
   st.slowT = Math.max(0, st.slowT-dt);
@@ -2756,7 +2771,7 @@ function tableThrow(e){
   st.carry--;
   const dist = Math.hypot(tx-player.x, ty-player.y);
   st.shots.push({sx:player.x, sy:player.y-6, x:player.x, y:player.y-6, tx, ty, t:0, dur:Math.max(.15, dist/240)});
-  player.dir = tx>=player.x ? 1 : -1; beep(700,.05,"triangle","throw");
+  player.dir = tx>=player.x ? 1 : -1; player.face = 0; beep(700,.05,"triangle","throw");
 }
 function tbCamera(dt){
   const st = tb, zt = CONFIG.tableZoom[st.maxPh-1];
@@ -2821,11 +2836,11 @@ function tbDrawPlayer(){
   let x = player.x, y = player.y, rot = 0;
   if (st.blow) rot = st.blow.t*14;
   if (st.hug){ const k = Math.min(1, st.hug.t/0.5), tip = {x:st.hug.p.x, y:TB.CATY+4}; x = st.hug.x0+(tip.x-st.hug.x0)*k; y = st.hug.y0+(tip.y-st.hug.y0)*k; }
-  const bob = player.moving && !st.blow ? Math.abs(Math.sin(player.step))*-2 : 0;
-  ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y+8.5), 9, 1.6, 0, 0, Math.PI*2); ctx.fill();
+  const ng = gfx("kapibara"), face = ng && !st.blow && !st.hug ? player.face||0 : 0, bob = player.moving && !st.blow && !ng ? Math.abs(Math.sin(player.step))*-2 : 0;
+  ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y+8.5), face?7:9, 1.6, 0, 0, Math.PI*2); ctx.fill();
   const pw = Math.round(cache.player.width*CONFIG.capybaraScale), ph = Math.round(cache.player.height*CONFIG.capybaraScale);
-  ctx.save(); ctx.translate(Math.round(x), Math.round(y+8-ph/2+bob)); if (rot) ctx.rotate(rot); if (player.dir<0) ctx.scale(-1,1);
-  ctx.drawImage(cache.player, -Math.round(pw/2), -Math.round(ph/2), pw, ph); ctx.restore();
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y+8-ph/2+bob)); if (rot) ctx.rotate(rot); if (player.dir<0 && !face) ctx.scale(-1,1);
+  if (!drawCapySprite(face, st.blow || st.hug ? 0 : capyFrame(), 1, ph/2)) ctx.drawImage(cache.player, -Math.round(pw/2), -Math.round(ph/2), pw, ph); ctx.restore();
   if (st.hug && st.hug.t > 0.4){                    // kot przytula kapibarę: miziu miziu
     for (let i=0;i<3;i++){ const a = st.hug.t*2+i*2.1; text("♥", Math.round(x+Math.cos(a)*12), Math.round(y-12+Math.sin(a*1.3)*4-((st.hug.t*20+i*7)%14)), 8, "#ff5b9a", "center"); }
     text("miziu miziu", Math.round(x), Math.round(y-26), 7, "#ffd23f", "center");
@@ -3097,12 +3112,12 @@ function update(dt){
   for (const g of guard){ g.shake = Math.max(0,g.shake-dt); g.grow = Math.min(1,g.grow+dt/0.5); }
 
   let [dx,dy,analog] = dirInput();
-  if (balloonMode() && !ruinMode() && playT>=atkAt()){ dx = dy = 0; }
+  if (balloonMode() && !ruinMode() && playT>=atkAt()){ dx = dy = 0; player.face = 0; }
   if (orangeIntro()===1){ dx = dy = 0; }      // kapibara czeka, aż pomarańcza do niej dotoczy      // w ataku kapibara stoi i rzuca balonami
   player.moving = dx||dy;
   if (player.moving && !lvlMoved){ lvlMoved = true; spawnT = 0; }      // pierwszy ruch kapibary: od razu pojawia się kot
   if (dx&&dy&&!analog){ dx*=.7071; dy*=.7071; }
-  if (dx>0) player.dir = 1; if (dx<0) player.dir = -1;
+  if (dx>0) player.dir = 1; if (dx<0) player.dir = -1; capyTurn(dx,dy);
   const spd = CONFIG.playerSpeed * (ruinMode() && ru.speedT>0 ? RUIN.speedMul : 1) * (boostT>0 ? CONFIG.boostMultiplier : 1) * ((!balloonMode() && ball && playT<atkAt()) ? CONFIG.rollSpeedBonus : 1);
   boostT = Math.max(0, boostT-dt); boostCD = Math.max(0, boostCD-dt);
   const nx = player.x + dx*spd*dt, ny = player.y + dy*spd*dt;
@@ -3616,7 +3631,7 @@ function drawCapyC(cx,cy,sc,rot,dir){
   const cs = CONFIG.capybaraScale, pw = Math.round(cache.player.width*cs*sc), ph = Math.round(cache.player.height*cs*sc);
   if (pw < 1 || ph < 1) return;
   ctx.save(); ctx.translate(Math.round(cx),Math.round(cy)); ctx.rotate(rot); if (dir<0) ctx.scale(-1,1);
-  ctx.drawImage(cache.player,-Math.round(pw/2),-Math.round(ph/2),pw,ph); ctx.restore();
+  if (!drawCapySprite(0, 0, sc, 8*sc)) ctx.drawImage(cache.player,-Math.round(pw/2),-Math.round(ph/2),pw,ph); ctx.restore();
 }
 function drawBigBird(x,y,left){
   ctx.save(); ctx.translate(Math.round(x),Math.round(y)); if (left) ctx.scale(-1,1);
@@ -3625,7 +3640,7 @@ function drawBigBird(x,y,left){
 const TRANS_DUR = {bird:{out:2.4,in:2.6}, flower:{out:3.0,in:2.6}, fire:{out:3.0,in:3.6}};
 function startTrans(){
   trans = {kind: level+1===CONFIG.balloonFromLevel ? "bird" : level+1===CONFIG.ruinFromLevel ? "fire" : "flower", phase:"out", t:0, x0:player.x, y0:player.y, dir:player.dir, parts:[], burst:false};
-  player.moving = false; beep(520,.1,"triangle","cat");
+  player.moving = false; player.face = 0; beep(520,.1,"triangle","cat");
 }
 function updateTrans(dt){
   const tr = trans; tr.t += dt;
@@ -3927,19 +3942,20 @@ function draw(){
   if (ball && !riding && !loseAnim) drawBall(ball.x, ball.y-ball.z, ball.y, ballScale(), ball.rot);      // pomarańcza przy pyszczku, za kapibarą (kapibara zawsze widoczna)
   // gracz (miga po trafieniu)
   if (!trans && (hurtT<=0 || Math.floor(hurtT*12)%2)){
-    const bob = player.moving ? Math.abs(Math.sin(player.step))*-2 : 0;
-    ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(Math.round(player.x),Math.round(player.y+8.5),9,1.6,0,0,Math.PI*2); ctx.fill();
+    const ng = gfx("kapibara"), face = ng && !loseAnim ? player.face||0 : 0, fr = capyFrame(), bob = player.moving && !ng ? Math.abs(Math.sin(player.step))*-2 : 0;
+    ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(Math.round(player.x),Math.round(player.y+8.5),face?7:9,1.6,0,0,Math.PI*2); ctx.fill();
     ctx.save();
     const pw = Math.round(cache.player.width*CONFIG.capybaraScale), ph = Math.round(cache.player.height*CONFIG.capybaraScale);
     const lk = loseAnim ? Math.min(1, loseAnim.t/0.45) : 0;
     const lift = riding && !loseAnim ? (5 + 6*ballScale())*Math.min(1,ball.wait/0.2) : (riding ? (5 + 6*ballScale())*(1-lk) : 0);
     ctx.translate(Math.round(player.x - loseAnim?.dir*lk*6 || player.x), Math.round(player.y+8-ph+bob-lift-ruinLift() + (loseAnim ? ph*0.25*lk : 0)));
     if (loseAnim) ctx.rotate(-loseAnim.dir*lk*1.25);
-    if (player.dir<0) ctx.scale(-1,1);
-    ctx.drawImage(cache.player,-Math.round(pw/2),0,pw,ph);
+    if (player.dir<0 && !face) ctx.scale(-1,1);
+    if (!drawCapySprite(face, fr, 1, ph)) ctx.drawImage(cache.player,-Math.round(pw/2),0,pw,ph);
     if (!balloonMode() && !ball && orangeOn && orangeDropT>=0.35 && !fellDone){          // pomarańcza na głowie
       const osc = ballScale(), cs = CONFIG.capybaraScale;
-      ctx.drawImage(cache.orange, (15-12)*cs - 8*osc, 1.2 - 15*osc, 16*osc, 16*osc);
+      if (ng) ctx.drawImage(cache.orange, (face ? 0.2 : 1.8) - 8*osc, ph + (CAPY_HEAD[face][fr]-56)/GS + 1 - 15*osc, 16*osc, 16*osc);
+      else ctx.drawImage(cache.orange, (15-12)*cs - 8*osc, 1.2 - 15*osc, 16*osc, 16*osc);
     }
     ctx.restore();
   }
