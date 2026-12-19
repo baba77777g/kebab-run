@@ -74,6 +74,8 @@ Mapa z mini bossami (jej opis, 8.12.2026):
 - Jeśli trzeba, można powiększyć widok (zmniejszyć kapibarę itd.), żeby wszystko się zmieściło – Julia się zgadza.
 - Po przejściu: następna mapa (najpierw trzeba przejść ten poziom).
 
+Mapa 6 (szkic Julii, 19.12.2026, NIEPEŁNY): koty jasnoróżowy i granatowy. Motyw: mleko i laczki (gumowe klapki z dziurami). Poziomy wg Julii: 1 – zbieranie mleka, uciekanie przed kotami; 2 – 1 + (jeszcze nie wie); 3 – 1 + tworzenie z małych laczków dużego laczka; 4 i 5 – strzelanie mlekiem, koty się topią, robi się powódź, kapibara pływa na laczku, omija koty, które po czymś skaczą, ucieka i rzuca małymi laczkami. Prosiła o ocenę i pomoc w ułożeniu tego w schemat mapy 1 – propozycje Claude'a czekają na jej decyzję.
+
 Boss na końcu części 1 (jej słowa): duży niebieski kot, tworzy kraty; kapibara musi omijać pole, na które spadają kraty; kot rzuca blokadami. Żeby go pokonać, kapibara zbiera 3 wskazówki ZEGARA i ustawia na zegarze północ, „ale nie ustawia zwyczajnie” – jak, poda Julia. NIE sugerować.
 
 Pomysł na kiedyś (NIE podawać Julii, dopóki sama nie zapyta): kot strzelający z pistoletów na wodę (nie niebieski). Wilków ma nie być.
