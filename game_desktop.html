@@ -274,6 +274,7 @@ const GRAFIKI = {
   kapibara_rzut: "kapibara_rzut.png",
   kapibara_serce: "kapibara_serce.png",
   kapibara_mleko: "kapibara_mleko.png",
+  kapibara_podmuch: "kapibara_podmuch.png",
 };
 const GFX = {};
 for (const [k, f] of Object.entries(GRAFIKI)){ const im = new Image(); im.onload = ()=>{ GFX[k] = im; }; im.src = "grafiki/" + encodeURI(f); }
@@ -312,6 +313,15 @@ function capySlips(){ return tb.slipT>0 && state==="play" && Math.hypot(tb.vx,tb
 function drawCapySlip(face, sc, fy){
   const im = gfx("kapibara_mleko"); if (!im) return false;
   ctx.drawImage(im, Math.floor(tAcc/0.12)%4*68, face*68, 68, 68, -68/GS/2*sc, fy-64/GS*sc, 68/GS*sc, 68/GS*sc); return true;
+}
+// Podmuch kota (mapa 4): grafiki/kapibara_podmuch.png, 9 pól 68x68. Kapibara kręci się jak bączek dwa razy w kółko i ląduje na łapkach; głowa zawsze płaska. Tylko wygląd.
+const CAPY_SPIN = [0,1,2,-1,3,4,5,-4];      // tył, bok, przód, drugi bok (minus = odbicie); pola 6–8 = lądowanie tyłem, bokiem, przodem
+function drawCapyBlow(t, sc, fy){      // t = czas od podmuchu (cały lot trwa 0,7 s)
+  const im = gfx("kapibara_podmuch"); if (!im) return false;
+  const start = [1,2,0][player.face||0], i = Math.floor(t/0.07), f = i<8 ? CAPY_SPIN[(i+start)%8] : 6+start;      // zaczyna i kończy tak, jak stała
+  const y = fy - (i<8 ? Math.round(Math.sin(Math.PI*t/0.56)*4.2*GS)/GS : 0)*sc;      // w locie unosi się nad cieniem
+  ctx.save(); if (f<0) ctx.scale(-1,1);
+  ctx.drawImage(im, Math.abs(f)*68, 0, 68, 68, -68/GS/2*sc, y-64/GS*sc, 68/GS*sc, 68/GS*sc); ctx.restore(); return true;
 }
 function capyVisible(){ return hurtT<=0 || (capyActFrame()>=0 && capyAct.k==="serce") || Math.floor(hurtT*12)%2; }      // po utracie serca: najpierw cały podskok, potem miganie
 function drawCapyAct(fr, sc, fy){ const a = CAPY_ACT[capyAct.k]; ctx.drawImage(gfx(a.img), fr*a.w, 0, a.w, 68, -a.w/GS/2*sc, fy-64/GS*sc, a.w/GS*sc, 68/GS*sc); return true; }
@@ -2801,13 +2811,13 @@ function tbDrawPlayer(){
   if (trans) return;
   if (!capyVisible() && !st.hug) return;
   let x = player.x, y = player.y, rot = 0;
-  if (st.blow) rot = st.blow.t*14;
+  if (st.blow && !gfx("kapibara_podmuch")) rot = st.blow.t*14;
   if (st.hug){ const k = Math.min(1, st.hug.t/0.5), tip = {x:st.hug.p.x, y:TB.CATY+4}; x = st.hug.x0+(tip.x-st.hug.x0)*k; y = st.hug.y0+(tip.y-st.hug.y0)*k; }
   const th = st.blow || st.hug ? -1 : capyActFrame(), ng = gfx("kapibara"), face = ng && !st.blow && !st.hug && th<0 ? player.face||0 : 0, bob = player.moving && !st.blow && !ng ? Math.abs(Math.sin(player.step))*-2 : 0;
   ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y+8.5), face?7:9, 1.6, 0, 0, Math.PI*2); ctx.fill();
   const pw = Math.round(cache.player.width*CONFIG.capybaraScale), ph = Math.round(cache.player.height*CONFIG.capybaraScale);
   ctx.save(); ctx.translate(Math.round(x), Math.round(y+8-ph/2+bob)); if (rot) ctx.rotate(rot); if ((th>=0 ? capyAct.dir : player.dir)<0 && !face) ctx.scale(-1,1);
-  if (!(th>=0 && drawCapyAct(th, 1, ph/2)) && !(!st.blow && !st.hug && capySlips() && drawCapySlip(face, 1, ph/2)) && !drawCapySprite(face, st.blow || st.hug ? 0 : capyFrame(), 1, ph/2)) ctx.drawImage(cache.player, -Math.round(pw/2), -Math.round(ph/2), pw, ph); ctx.restore();
+  if (!(th>=0 && drawCapyAct(th, 1, ph/2)) && !(st.blow && drawCapyBlow(st.blow.t, 1, ph/2)) && !(!st.blow && !st.hug && capySlips() && drawCapySlip(face, 1, ph/2)) && !drawCapySprite(face, st.blow || st.hug ? 0 : capyFrame(), 1, ph/2)) ctx.drawImage(cache.player, -Math.round(pw/2), -Math.round(ph/2), pw, ph); ctx.restore();
   if (st.hug && st.hug.t > 0.4){                    // kot przytula kapibarę: miziu miziu
     for (let i=0;i<3;i++){ const a = st.hug.t*2+i*2.1; text("♥", Math.round(x+Math.cos(a)*12), Math.round(y-12+Math.sin(a*1.3)*4-((st.hug.t*20+i*7)%14)), 8, "#ff5b9a", "center"); }
     text("miziu miziu", Math.round(x), Math.round(y-26), 7, "#ffd23f", "center");
