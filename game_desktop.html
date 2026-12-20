@@ -224,6 +224,23 @@ const CONFIG = {
   bonusEveryMin: 16,          // kawa / serduszko pojawia się co tyle sekund (od–do)
   bonusEveryMax: 26,
   bonusStay: 10,              // ile sekund leży, zanim zniknie
+  roofAttackChain: 12,        // mapa 2: atak kotów zaczyna się po zebraniu tylu balonów (jak 12 pomarańczy na mapie 1; rzuty tego nie cofają)
+  birdScareR: 22,             // mapa 2: z jakiej odległości kapibara płoszy ptaka (ptak się przestrasza i odlatuje)
+  roofAttackMax: 70,          // mapa 2: atak zaczyna się najpóźniej po tylu sekundach, nawet bez 12 balonów (czas na mapie to czas maksymalny)
+  attackRefill: 0.9,          // mapa 2: w ataku co tyle sekund dochodzi nowy balon do łańcuszka (na start ataku łańcuszek ma co najmniej 12)
+  heliumLevel: 7,             // mapa 2: żółty balon z helem – kapibara unosi się nad dachem, koty jej nie sięgają (Julia)
+  heliumTime: 5,
+  umbrellaLevel: 8,           // mapa 2: parasol – kot, który skoczy na kapibarę, odbija się
+  umbrellaTime: 6,
+  catnipLevel: 9,             // mapa 2: kocimiętka – kapibara ją rzuca, koty biegną do niej i się tarzają (Julia)
+  catnipTime: 5,              // jak długo leży rzucona kocimiętka
+  catnipLure: 80,             // z jakiej odległości kot ją wyczuwa
+  windLevel: 10,              // mapa 2: wiatr – balony lecą z wiatrem, koty pod wiatr zwalniają
+  windEveryMin: 8,            // wiatr zaczyna wiać co tyle sekund (od–do)
+  windEveryMax: 13,
+  windTime: 4,                // jak długo wieje
+  windSlow: 0.6,              // szybkość kota pod wiatr (0.6 = 60%)
+  windPush: 45,               // jak mocno wiatr niesie balon (piksele na sekundę)
   milkFromLevel: 22,          // mapa 6: zlew z mlekiem i laczkami (Julia), poziomy 22–26
   milkShootAt: 20,            // mapa 6: po tylu sekundach zbierania mleka kapibara zaczyna strzelać mlekiem w koty
   milkShootHits: 3,           // mapa 6: ile kotów trzeba rozpuścić mlekiem, żeby mleko zaczęło się podnosić
@@ -1506,7 +1523,7 @@ function diff(){
 }
 function banner(t){ bannerText = t; bannerT = 3; }
 function resetLevelState(){
-  bonusReset(); milkReset();
+  bonusReset(); milkReset(); roofReset();
   orangeOn = false; zone = null; zoneWait = 0; orangeDropT = 1;
   loseAnim = null; clearT = null; catRespawn = []; lvlMoved = false; playT = 0; growCnt = 0; ball = null; fellDone = false; fellAt = null; atkForce = null; attackDone = false; finaleT = 0; splashes = [];
   chainN = 0; chainStarted = false; trail = []; shots = []; fx = []; flyBirds = []; bigBalloon = null; wave = null;
@@ -2134,7 +2151,7 @@ function impact(x,y){
     return true;
   });
   for (let ty=1; ty<H-1; ty++) for (let tx=1; tx<W-1; tx++){
-    if (solid[ty][tx] && Math.hypot(tx*T+T/2-x,ty*T+T/2-y) < R+6){
+    if (solid[ty][tx] && !roofMode() && Math.hypot(tx*T+T/2-x,ty*T+T/2-y) < R+6){      // mapa 2: balony nie płoszą ptaków (płoszy je kapibara)
       solid[ty][tx] = false;
       if (balloonMode() && !spearMode()) flyBirds.push({x:tx*T+T/2, y:ty*T+T/2, dir:tx*T+T/2>=x ? 1 : -1, t:0});      // mapka 2: ptak się płoszy i odlatuje (nie ginie)
       else fx.push({spr:obstName(tx,ty),x:tx*T,y:ty*T,t:0});
@@ -2151,7 +2168,8 @@ function canvasXY(e){
 }
 function throwAt(e){
   if (tableMode()){ tableThrow(e); return; }
-  if (milkMode()){ milkThrow(e); return; }      // mapa 6: strzał mlekiem / rzut małym laczkiem      // mapa 4: rzut babeczką w armatę
+  if (milkMode()){ milkThrow(e); return; }      // mapa 6: strzał mlekiem / rzut małym laczkiem
+  if (roofMode() && catnipHeld>0 && state==="play" && finaleT===0 && lvlMoved){ roofThrowNip(e); return; }      // mapa 2: kocimiętka      // mapa 4: rzut babeczką w armatę
   if (ruinMode()){ ruinTap(e); return; }      // mapka 4: dotyk wskazuje miejsce teleportu
   const pre = playT<atkAt();      // mapki 2 i 3 przed atakiem: balonem płoszy się ptaki, włócznią zbija drzewa
   if (state!=="play" || finaleT>0 || !balloonMode() || chainN<=0) return;
@@ -2194,10 +2212,12 @@ function tickFx(dt){
   }
   shots = shots.filter(s=>{
     s.t += dt;
+    if (wind && !s.spear){ s.tx = Math.max(T, Math.min(W*T-T, s.tx+wind.x*CONFIG.windPush*dt)); s.ty = Math.max(T, Math.min(H*T-T, s.ty+wind.y*CONFIG.windPush*dt)); }      // mapa 2: balon leci z wiatrem
     const k = Math.min(1, s.t/s.dur);
     s.x = s.sx+(s.tx-s.sx)*k; s.y = s.sy+(s.ty-s.sy)*k; s.k = k;
     if (k>=1){
       if (s.spear){ if (s.pre) spearHitTree(s.tx,s.ty); spears.push({x:s.tx,y:s.ty,ang:s.ang,claim:null,playT:0}); beep(240,.06,"square","throw"); }
+      else if (s.nip){ nips.push({x:s.tx, y:s.ty, t:0}); beep(560,.08,"triangle","collect"); }
       else impact(s.tx,s.ty);
       return false;
     }
@@ -2978,7 +2998,7 @@ function bonusTick(dt){
       if (best){ c.bug = best; c.bugT = CONFIG.bugChaseTime; }
     }
   }
-  const kind = level===CONFIG.coffeeLevel ? "kawa" : level===CONFIG.heartLevel ? "serce" : null;
+  const kind = level===CONFIG.coffeeLevel ? "kawa" : level===CONFIG.heartLevel ? "serce" : level===CONFIG.heliumLevel ? "hel" : level===CONFIG.umbrellaLevel ? "parasol" : level===CONFIG.catnipLevel ? "kocimietka" : null;
   if (!kind) return;
   if (bonus){
     bonus.t += dt;
@@ -2986,15 +3006,18 @@ function bonusTick(dt){
     else if (Math.hypot(bonus.x-player.x, bonus.y-player.y) < 11){
       beep(880,.06,"square","collect"); beep(1180,.08,"square","collect");
       if (bonus.kind==="kawa") coffeeT = CONFIG.coffeeTime;
+      else if (bonus.kind==="hel") heliumT = CONFIG.heliumTime;
+      else if (bonus.kind==="parasol") umbrellaT = CONFIG.umbrellaTime;
+      else if (bonus.kind==="kocimietka") catnipHeld = 1;
       else { heartT = CONFIG.heartTime; for (const c of cats) if (!c.dead && !c.flying){ c.stunT = Math.max(c.stunT||0, CONFIG.heartTime); c.quietStun = true; c.leapT = 0; c.tiredT = 0; c.bug = null; } }
       bonus = null; bonusCD = rnd(CONFIG.bonusEveryMin, CONFIG.bonusEveryMax);
     }
     return;
   }
   bonusCD -= dt;
-  if (bonusCD <= 0){
+  if (bonusCD <= 0 && !(roofMode() && playT >= atkAt())){      // mapa 2: w ataku kapibara stoi, więc nic nie leży
     bonusCD = rnd(CONFIG.bonusEveryMin, CONFIG.bonusEveryMax); const p = bonusSpot();
-    if (p){ bonus = {kind, x:p.x, y:p.y, t:0}; hint(kind, kind==="kawa" ? "Kawa! Po niej rybka chlapie mocniej" : "Żółte serduszko! Koty staną, bo kapibara jest urocza"); }
+    if (p){ bonus = {kind, x:p.x, y:p.y, t:0}; hint(kind, {kawa:"Kawa! Po niej rybka chlapie mocniej", serce:"Żółte serduszko! Koty staną, bo kapibara jest urocza", hel:"Balon z helem! Kapibara uniesie się nad koty", parasol:"Parasol! Kot, który skoczy, odbije się", kocimietka:"Kocimiętka! Zbierz i rzuć – koty będą się w niej tarzać"}[kind]); }
   }
 }
 function drawBonus(){
@@ -3341,6 +3364,89 @@ function milkHud(){
   return ml.raftT < CONFIG.raftTime ? "Tratwa: "+Math.ceil(CONFIG.raftTime-ml.raftT)+" s" : "Udało się!";
 }
 
+// =====================================================
+// ====== MAPA 2: PTAKI, BALONY I NOWOŚCI (Julia, 20.12.2026; grafiki zastępcze)
+// Ptaki płoszy kapibara, gdy podbiegnie blisko (balony są na koty). Atak zaczyna się po zebraniu 12 balonów (jak 12 pomarańczy na mapie 1; rzuty tego nie cofają); w ataku balony dochodzą same.
+// Każdy poziom = poziom 6 + jedna nowość: 7 żółty balon z helem (kapibara unosi się nad dachem), 8 parasol (kot odbija się),
+// 9 kocimiętka (kapibara ją rzuca, koty się w niej tarzają), 10 wiatr (balony lecą z wiatrem, koty pod wiatr zwalniają).
+let roofGot = 0, heliumT = 0, umbrellaT = 0, catnipHeld = 0, nips = [], wind = null, windCD = 0, refillT = 0, windLines = [];
+function roofMode(){ return balloonMode() && !spearMode(); }      // mapa 2 (taras na dachu)
+function roofReset(){ roofGot = 0; heliumT = 0; umbrellaT = 0; catnipHeld = 0; nips = []; wind = null; windCD = rnd(CONFIG.windEveryMin, CONFIG.windEveryMax); refillT = 0; windLines = []; }
+BONUS_SPR.hel = pxSprite([".YYYYY.", "YYWYYYY", "YWYYYYY", "YYYYYYY", "YYYYYYY", ".YYYYY.", "..YYY..", "...O...", "...L...", "....L.."], {Y:"#ffd23f", W:"#fff7c2", O:"#c98f00", L:"#8a8a8a"});
+BONUS_SPR.parasol = pxSprite(["...RRR...", ".RWRWRWR.", "RRWRWRWRR", "....K....", "....K....", "....K....", "..K.K....", "...K....."], {R:"#e0457b", W:"#ffffff", K:"#5a3a1c"});
+BONUS_SPR.kocimietka = pxSprite(["..G.G..", ".GgGgG.", "..GGG..", ".GgGgG.", "...G...", "...S...", "...S..."], {G:"#5fbf4a", g:"#3f8f2f", S:"#3f8f2f"});
+function roofLift(){ return heliumT>0 ? 11*Math.min(1, (CONFIG.heliumTime-heliumT)/0.4, heliumT/0.4) + Math.sin(tAcc*4)*1 : 0; }
+function roofTick(dt){      // mapa 2 w trakcie gry (przed finałem)
+  heliumT = Math.max(0, heliumT-dt); umbrellaT = Math.max(0, umbrellaT-dt);
+  if (playT < atkAt()){      // ptak się przestrasza i odlatuje, gdy kapibara podbiegnie blisko
+    for (let ty=1;ty<H-1;ty++) for (let tx=1;tx<W-1;tx++) if (solid[ty][tx] && Math.hypot(tx*T+T/2-player.x, ty*T+T/2-player.y) < CONFIG.birdScareR){
+      solid[ty][tx] = false; flyBirds.push({x:tx*T+T/2, y:ty*T+T/2, dir:tx*T+T/2>=player.x ? 1 : -1, t:0}); beep(980,.05,"triangle","collect");
+    }
+    if (playT > 4 && treesLeft() > 0) hint("ptaki", "Podbiegnij do ptaka – przestraszy się i odleci");
+  } else {      // w ataku nowe balony dochodzą same, żeby zawsze było czym rzucać
+    refillT -= dt; if (refillT <= 0){ refillT = CONFIG.attackRefill; chainN = Math.min(chainN+1, 40); }
+  }
+  nips = nips.filter(n=>(n.t += dt) < CONFIG.catnipTime);
+  if (level===CONFIG.windLevel){
+    if (wind){ wind.t += dt; if (wind.t >= CONFIG.windTime){ wind = null; windCD = rnd(CONFIG.windEveryMin, CONFIG.windEveryMax); } }
+    else { windCD -= dt; if (windCD <= 0){ const a = Math.floor(Math.random()*4)*Math.PI/2; wind = {x:Math.round(Math.cos(a)), y:Math.round(Math.sin(a)), t:0}; beep(220,.3,"sawtooth","water"); hint("wiatr", "Wiatr! Balony lecą z wiatrem, a koty pod wiatr zwalniają"); } }
+  }
+  if (wind) for (let i=windLines.length;i<16;i++) windLines.push({x:rnd(0,320), y:rnd(16,208), t:rnd(0,1)});
+  windLines = wind ? windLines.filter(l=>{ l.t += dt; l.x += wind.x*160*dt; l.y += wind.y*160*dt; return l.x>-20 && l.x<340 && l.y>-20 && l.y<244 && l.t<2; }) : [];
+}
+function roofCat(s, dt){      // mapa 2: kot biegnie do kocimiętki i się w niej tarza (nie łapie wtedy kapibary)
+  s.nipRoll = false;
+  if (s.nip && !nips.includes(s.nip)) s.nip = null;
+  if (!s.nip) s.nip = nips.find(q=>Math.hypot(q.x-s.x,q.y-s.y) < CONFIG.catnipLure) || null;
+  if (!s.nip) return false;
+  const n = s.nip, d = Math.hypot(n.x-s.x, n.y-s.y);
+  s.leapT = 0; s.tiredT = 0;
+  if (d < 7){ s.nipRoll = true; s.moving = false; return true; }
+  const a = Math.atan2(n.y-s.y, n.x-s.x), v = Math.min(CONFIG.catMaxSpeed, s.sp*CONFIG.catSpeedMul*1.2), nx = s.x+Math.cos(a)*v*dt, ny = s.y+Math.sin(a)*v*dt;
+  if (!blocked(nx,s.y,5)) s.x = nx;
+  if (!blocked(s.x,ny,5)) s.y = ny;
+  s.moving = true; return true;
+}
+function roofShield(s){      // mapa 2: balon z helem (kot nie sięga) albo parasol (kot się odbija)
+  if (heliumT > 0) return true;
+  if (umbrellaT <= 0) return false;
+  const a = Math.atan2(s.y-player.y, s.x-player.x);
+  for (let k=18;k>=4;k-=2){ const nx = player.x+Math.cos(a)*k, ny = player.y+Math.sin(a)*k; if (!blocked(nx,ny,5)){ s.x = nx; s.y = ny; break; } }
+  s.leapT = 0; s.stunT = 0.8; s.quietStun = false; beep(620,.06,"square","hit");
+  return true;
+}
+function roofThrowNip(e){      // mapa 2, poziom 9: kapibara rzuca kocimiętką
+  let [x,y] = canvasXY(e); x = Math.max(T, Math.min(W*T-T, x)); y = Math.max(T, Math.min(H*T-T, y));
+  catnipHeld--;
+  shots.push({nip:true, sx:player.x, sy:player.y-6, x:player.x, y:player.y-6, tx:x, ty:y, t:0, dur:Math.max(.15, Math.hypot(x-player.x, y-player.y)/240)});
+  player.dir = x>=player.x ? 1 : -1; player.face = 0; capyDo("rzut", player.dir); beep(700,.05,"triangle","throw");
+}
+function drawRoofLow(){      // kocimiętka na dachu
+  for (const n of nips){
+    const al = Math.min(1, (CONFIG.catnipTime-n.t)/0.8); ctx.globalAlpha = al;
+    ctx.fillStyle = "rgba(95,191,74,.25)"; ctx.beginPath(); ctx.ellipse(Math.round(n.x), Math.round(n.y+3), 10, 5, 0, 0, Math.PI*2); ctx.fill();
+    ctx.drawImage(BONUS_SPR.kocimietka, Math.round(n.x-3), Math.round(n.y-4));
+    for (let i=0;i<3;i++){ const k = (n.t*0.8+i/3)%1; ctx.fillStyle = "#7fd35f"; ctx.fillRect(Math.round(n.x-6+i*6+Math.sin(n.t*3+i)*2), Math.round(n.y-4-k*12), 2, 1); }
+    ctx.globalAlpha = 1;
+  }
+}
+function drawRoofTop(){      // parasol, balon z helem i wiatr
+  const lift = roofLift();
+  if (umbrellaT > 0 && !(umbrellaT < 1.5 && Math.floor(umbrellaT*8)%2)){
+    ctx.drawImage(BONUS_SPR.parasol, Math.round(player.x-9), Math.round(player.y-30-lift), 18, 16);
+  }
+  if (heliumT > 0){
+    const bx = Math.round(player.x+2), by = Math.round(player.y-30-lift);
+    ctx.strokeStyle = "#8a8a8a"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx+0.5, by+10); ctx.lineTo(player.x+0.5, player.y-8-lift); ctx.stroke();
+    if (!(heliumT < 1.2 && Math.floor(heliumT*8)%2)) ctx.drawImage(BONUS_SPR.hel, bx-7, by-10, 14, 20);
+  }
+  if (wind){
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    for (const l of windLines){ if (wind.x) ctx.fillRect(Math.round(l.x), Math.round(l.y), 10, 1); else ctx.fillRect(Math.round(l.x), Math.round(l.y), 1, 10); }
+    text("WIATR "+(wind.x>0 ? "→" : wind.x<0 ? "←" : wind.y>0 ? "↓" : "↑"), 160, 40, 9, "#fff", "center");
+  }
+}
+
 // ====== PODPOWIEDZI (Julia: krótkie wyjaśnienie w chwili, gdy coś pojawia się pierwszy raz; gra pamięta, co już pokazała)
 let hintSeen = {}; try{ hintSeen = JSON.parse(localStorage.getItem("kebab_hints")||"{}")||{}; }catch(e){}
 const hintQ = [];
@@ -3382,15 +3488,16 @@ function update(dt){
   if (!milkMode()) updateZone(dt);
   playT += dt;
   if (milkMode()){ milkUpdate(dt); if (finaleT>0) return; }      // mapa 6: mleko, wyspy, laczki
+  if (roofMode()) roofTick(dt);      // mapa 2: ptaki, balony w ataku, kocimiętka, wiatr
   if (balloonMode() && !ruinMode() && !chainStarted && playT>=CONFIG.headAt){ chainStarted = true; chainN = 1; }   // łańcuszek balonów
   if (!fellDone && (balloonMode() ? playT>=CONFIG.fallAt : growCnt>=CONFIG.fullGrow)){     // pomarańcza spada, gdy urośnie do pełnego rozmiaru
     fellDone = true; fellAt = playT;
     if (!balloonMode()){ spawnBall(); banner("Pomarańcza spadła! Zniszcz drzewa, kamyki i koty"); if (level===CONFIG.bugLevel) bugsSpawn(ball ? ball.x : player.x, ball ? ball.y : player.y); }
   }
-  if (atkForce===null && !ruinMode() && playT>1 && (balloonMode() || fellDone) && treesLeft()===0){      // wszystkie drzewa/ptaki zbite
+  if (atkForce===null && !ruinMode() && playT>1 && (balloonMode() || fellDone) && (roofMode() ? (cz || roofGot >= CONFIG.roofAttackChain || playT >= CONFIG.roofAttackMax) : treesLeft()===0)){      // wszystkie drzewa/ptaki zbite
     if (balloonMode() && !spearMode()){                      // mapka 2: najpierw trzeba wejść na środek mapki, dopiero potem atak kotów
       if (!cz){ cz = {x:W*T/2, y:H*T/2}; banner("Wejdź na środek mapki – zaczyna się atak!"); bannerT = 1.8; beep(660,.08,"square","collect"); }
-      else if (Math.hypot(player.x-cz.x,player.y-cz.y) < CONFIG.zoneR){ player.x = cz.x; player.y = cz.y; cz = null; atkForce = playT; }
+      else if (Math.hypot(player.x-cz.x,player.y-cz.y) < CONFIG.zoneR){ player.x = cz.x; player.y = cz.y; cz = null; atkForce = playT; chainN = Math.max(chainN, CONFIG.roofAttackChain); }      // balonów ma starczyć na koty
     } else if (spearMode()){                                 // mapka 3: najpierw trzeba podbiec do pola z łukiem (lewa albo prawa strona)
       if (!cz){
         const left = Math.random()<.5; cz = {x:left ? T+CONFIG.guardR+10 : W*T-T-CONFIG.guardR-10, y:H*T/2, bow:true};      // dość daleko od brzegu, żeby krąg udek mieścił się w polu
@@ -3439,6 +3546,7 @@ function update(dt){
       if (milkMode()) milkGotItem(c.kind);
       if (c.kind==="orange" && orangeOn && !fellDone) growCnt = Math.min(growCnt+1, CONFIG.fullGrow);     // pomarańcza rośnie z każdą zebraną
       if ((c.kind==="balloon"||c.kind==="spear") && chainStarted && playT>=CONFIG.growAt) chainN = Math.min(chainN+1, 40);   // łańcuszek się wydłuża
+      if (c.kind==="balloon" && roofMode() && chainStarted && playT>=CONFIG.growAt) roofGot++;      // mapa 2: licznik do ataku
       beep(880,.07,"square","collect"); beep(1320,.1,"square","collect");
       return false;
     }
@@ -3472,6 +3580,7 @@ function update(dt){
     if (s.hyp || s.carried) continue;
     if (milkMode() && milkCat(s, dt)) continue;      // mapa 6: kot w bańce albo w mleku      // mapka 4: kot goni włóczkę albo odlatuje na ptaku/chmurce
     if (s.stunT > 0){ s.stunT -= dt; s.moving = false; if (s.stunT <= 0) s.quietStun = false; continue; }      // ogłuszony kot stoi i nie atakuje
+    if (roofMode() && nips.length && roofCat(s, dt)) continue; else s.nipRoll = false;      // mapa 2: kot przy kocimiętce
     if (spearMode()){
       if (!s.spear){
         const sp = spears.find(q=>!q.claim && Math.hypot(q.x-s.x,q.y-s.y) < CONFIG.spearLure);
@@ -3516,6 +3625,7 @@ function update(dt){
       if (!(s.leapT>0) && s.hopCD<=0 && Math.hypot(s.x-ball.x,s.y-ball.y) < 55){ s.leapT = CONFIG.leapTime; s.la = ba; s.hopCD = 0.7; }
       if (!(s.leapT>0)){ a = ba; v = s.sp * CONFIG.catSpeedMul; }
     } else if (oi===2 && !(s.leapT>0)) v = 0;                 // kapibara wsiadła: koty czekają
+    if (wind && roofMode() && Math.cos(a)*wind.x+Math.sin(a)*wind.y < -0.3) v *= CONFIG.windSlow;      // mapa 2: kot pod wiatr zwalnia
     v = Math.min(v, CONFIG.catMaxSpeed); if (s.leapT > CONFIG.catBurstMax) s.leapT = CONFIG.catBurstMax;
     s.moving = v > 0.5;
     const sx = s.x + Math.cos(a)*v*dt, sy = s.y + Math.sin(a)*v*dt;
@@ -3533,7 +3643,8 @@ function update(dt){
     const near = Math.hypot(s.x-player.x,s.y-player.y) < 9.9;      // koty ranią kapibarę ze wszystkich stron, także gdy stoi na pomarańczy
     if (!near) s.inContact = false;
     let strike = false;
-    if (near && hurtT<=0 && s.missT<=0 && oi===0){
+    if (near && roofMode() && hurtT<=0 && roofShield(s)){}      // mapa 2: balon z helem albo parasol chronią kapibarę
+    else if (near && hurtT<=0 && s.missT<=0 && oi===0){
       if (!onBall || s.inContact) strike = true;
       else { s.inContact = true; if (Math.random() < CONFIG.catCatchChance) strike = true; else s.missT = CONFIG.catMissTime; }      // tylko gdy kapibara stoi na pomarańczy (tam kotów jest więcej): kot łapie rzadziej, jest szansa na ucieczkę
     }
@@ -3733,7 +3844,7 @@ function drawTimer(){
     else text("Powiększanie: "+growCnt+"/"+CONFIG.fullGrow,314,220,9,"#ffd23f","right");
   }
   else if (n) text(n[1]+" za "+fmtTime(n[0]-playT+0.999),314,220,9,"#ffd23f","right");
-  else if (atkAt()===Infinity) text((mapIndex()===1 ? "Ptaki: " : mapIndex()===0 ? "Kamyki: " : "Drzewa: ")+treesLeft(),314,220,9,"#ffd23f","right");
+  else if (atkAt()===Infinity) text(roofMode() ? (cz ? "Wejdź na środek!" : "Balony do ataku: "+Math.min(roofGot,CONFIG.roofAttackChain)+"/"+CONFIG.roofAttackChain) : (mapIndex()===0 ? "Kamyki: " : "Drzewa: ")+treesLeft(),314,220,9,"#ffd23f","right");
 }
 function drawGameRat(){
   if (!gRat) return;
@@ -4145,6 +4256,7 @@ function draw(){
     ctx.globalAlpha = 1;
   }
   if (milkM) drawMilkLow();      // mapa 6: mleko, kartony, tratwa
+  if (roof) drawRoofLow();      // mapa 2: kocimiętka
   // wbite włócznie
   for (const sp of spears){
     const w = sp.claim && sp.playT>0 ? Math.sin(tAcc*30)*0.18 : 0;
@@ -4182,6 +4294,7 @@ function draw(){
     }
     const sq = s.leapT>0 ? -Math.sin((1-s.leapT/CONFIG.leapTime)*Math.PI)*6 : (s.moving && !(s.stunT>0) ? Math.sin(tAcc*8+s.x)*1 : 0);
     ctx.fillStyle="rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(Math.round(s.x),Math.round(s.y+8.5),7,1.4,0,0,Math.PI*2); ctx.fill();
+    if (s.nipRoll){ ctx.save(); ctx.translate(Math.round(s.x),Math.round(s.y)); ctx.rotate(Math.sin(tAcc*5+s.x)*1.4); ctx.drawImage(cache[s.type],-8,-8,16,16); ctx.restore(); continue; }      // mapa 2: kot tarza się w kocimiętce
     if ((s.tiredT>0 || s.quietStun) && !(s.leapT>0)){      // dyszenie: klatka piersiowa unosi się i opada (ten sam obrazek, bez dodatkowej grafiki)
       if (Math.sin(tAcc*16+s.x) > 0) ctx.drawImage(cache[s.type],Math.round(s.x-8.5),Math.round(s.y-9+sq),17,17);
       else ctx.drawImage(cache[s.type],Math.round(s.x-8),Math.round(s.y-7+sq),16,15);
@@ -4227,6 +4340,7 @@ function draw(){
   // lecące balony z wodą i włócznie
   for (const s of shots){
     if (s.spear){ ctx.save(); ctx.translate(Math.round(s.x),Math.round(s.y)); ctx.rotate(s.ang); ctx.drawImage(cache.spear,-14,-8); ctx.restore(); continue; }
+    if (s.nip){ ctx.drawImage(BONUS_SPR.kocimietka, Math.round(s.x-3), Math.round(s.y-4-Math.sin(Math.PI*(s.k||0))*12)); continue; }
     const arc = Math.sin(Math.PI*(s.k||0))*12;
     pxDraw(ctx, cache[s.bv||(s.bv=blRand())], Math.round(s.x-7), Math.round(s.y-7-arc), 14, 14);
   }
@@ -4252,7 +4366,7 @@ function draw(){
     const pw = Math.round(cache.player.width*CONFIG.capybaraScale), ph = Math.round(cache.player.height*CONFIG.capybaraScale);
     const lk = loseAnim ? Math.min(1, loseAnim.t/0.45) : 0;
     const lift = riding && !loseAnim ? (5 + 6*ballScale())*Math.min(1,ball.wait/0.2) : (riding ? (5 + 6*ballScale())*(1-lk) : 0);
-    ctx.translate(Math.round(player.x - loseAnim?.dir*lk*6 || player.x), Math.round(player.y+8-ph+bob-lift-ruinLift() + (loseAnim ? ph*0.25*lk : 0)));
+    ctx.translate(Math.round(player.x - loseAnim?.dir*lk*6 || player.x), Math.round(player.y+8-ph+bob-lift-ruinLift()-roofLift() + (loseAnim ? ph*0.25*lk : 0)));
     if (loseAnim) ctx.rotate(-loseAnim.dir*lk*1.25);
     if ((th>=0 ? capyAct.dir : player.dir)<0 && !face) ctx.scale(-1,1);
     if (!(th>=0 && drawCapyAct(th, 1, ph)) && !drawCapySprite(face, fr, 1, ph)) ctx.drawImage(cache.player,-Math.round(pw/2),0,pw,ph);
@@ -4265,6 +4379,7 @@ function draw(){
     ctx.restore();
   }
   drawRuinOrbit();
+  if (roofMode() && state==="play") drawRoofTop();      // mapa 2: parasol, balon z helem, wiatr
   if (orangeOn && orangeDropT<0.35){                          // pomarańcza spada na głowę
     const k = orangeDropT/0.35;
     drawBall(player.x, player.y-14-(1-k)*70, player.y-14, ballScale(), 0);
