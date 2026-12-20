@@ -211,7 +211,7 @@ const CONFIG = {
   catsPerLevel: 1,            // o ile więcej kotów naraz z każdym kolejnym poziomem tej mapy (poz. 1: 3, 2: 4, 3: 5, 4: 6, 5: 7)
   ballStunTime: 1,            // mapka 1, atak: pierwsze dotknięcie pomarańczą ogłusza kota na tyle sekund, drugie wyrzuca go z planszy
   catFreq: 0.65,              // koty pojawiają się o 35% rzadziej (1 = jak dawniej)   // o ile trudniej na każdym kolejnym poziomie (0.1 = 10%)
-  maxLevel: 21,
+  maxLevel: 26,
   bugLevel: 3,                // mapa 1: na tym poziomie z dużej pomarańczy wylatują czekoladowe biedronki (Julia)
   bugCount: 6,                // ile biedronek wylatuje
   bugChase: 0.3,              // szansa na sekundę, że kot w pobliżu zacznie gonić biedronkę
@@ -224,6 +224,26 @@ const CONFIG = {
   bonusEveryMin: 16,          // kawa / serduszko pojawia się co tyle sekund (od–do)
   bonusEveryMax: 26,
   bonusStay: 10,              // ile sekund leży, zanim zniknie
+  milkFromLevel: 22,          // mapa 6: zlew z mlekiem i laczkami (Julia), poziomy 22–26
+  milkShootAt: 20,            // mapa 6: po tylu sekundach zbierania mleka kapibara zaczyna strzelać mlekiem w koty
+  milkShootHits: 3,           // mapa 6: ile kotów trzeba rozpuścić mlekiem, żeby mleko zaczęło się podnosić
+  milkShootTime: 15,          // mapa 6: najdłużej tyle sekund strzelania (potem mleko i tak się podnosi)
+  milkRiseTime: 14,           // mapa 6: w ile sekund mleko zalewa zlew aż do suchych wysp
+  milkFillTime: 2.5,          // mapa 6: w ile sekund mleko zalewa ostatnie suche miejsca, gdy duży laczek jest gotowy
+  milkIslands: 5,             // mapa 6: ile suchych wysp zostaje
+  milkIslandR: 1.6,           // mapa 6: wielkość wyspy (w kafelkach od środka)
+  milkWade: 0.6,              // mapa 6: kapibara w mleku idzie wolniej (koty w mleku się rozpuszczają, więc tam nie wchodzą)
+  clogNeed: 8,                // mapa 6: ile małych laczków składa się na duży laczek
+  raftTime: 25,               // mapa 6: jak długo kapibara płynie na dużym laczku (sekundy)
+  raftSpeed: 0.85,            // mapa 6: szybkość tratwy (względem biegu kapibary)
+  raftCats: 8,                // mapa 6: ile kotów przypływa na kartonach (na pierwszym poziomie mapy, potem więcej)
+  raftLeapChance: 0.5,        // mapa 6: szansa na sekundę, że kot na kartonie skoczy na tratwę (gdy jest blisko)
+  clogThrowCD: 0.45,          // mapa 6: przerwa między rzutami małym laczkiem (sekundy)
+  bubbleLevel: 23,            // mapa 6, poziom 2: bańki – kot w bańce odlatuje, bańka pęka, kot spada
+  bubbleEveryMin: 2,          // bańka pojawia się co tyle sekund (od–do), niedaleko kota
+  bubbleEveryMax: 3.5,
+  bubbleLife: 9,              // ile sekund bańka lata, zanim pęknie sama
+  bubbleHold: 2.5,            // ile sekund kot leci w bańce
   ruinFromLevel: 17,          // od tego poziomu: mapka 5 (ruiny zamku, skrawki i zwoje) – przesunięta z mapy 4 bez zmian
   tableLevel: 16,             // mapa 4: stół z mini bossami (jeden poziom z 3 fazami)
   tableZoom: [1, 0.8333, 0.6667], // mapa 4: z każdą fazą widok delikatnie się oddala (1 = jak na innych mapach)
@@ -849,7 +869,7 @@ function buildMap(){
   for (let x=0;x<W;x++){ solid[0][x]=solid[H-1][x]=true; }
   for (let y=0;y<H;y++){ solid[y][0]=solid[y][W-1]=true; }
   const mi = mapIndex(), mapStart = mi===3 ? CONFIG.ruinFromLevel : mi===2 ? CONFIG.spearFromLevel : mi===1 ? CONFIG.balloonFromLevel : 1;
-  const wantTrees = CONFIG.treesStart + (mi>0 ? CONFIG.treesNewMapBonus : 0) + CONFIG.treesPerLevel*(level-mapStart);   // nowa mapa: start + 1, potem +2 co level
+  const wantTrees = milkMode() ? 0 : CONFIG.treesStart + (mi>0 ? CONFIG.treesNewMapBonus : 0) + CONFIG.treesPerLevel*(level-mapStart);   // nowa mapa: start + 1, potem +2 co level
   let placed = 0, tries = 0, pebN = 0;
   const pts = [];                                                // drzewa i kamyczki rozkładają się równomiernie: każdy nowy punkt leży możliwie daleko od poprzednich
   const pickSpread = ()=>{      // przeszkody losowo po całej planszy (także w środku), z minimalnym odstępem – bez zbijania się w rogach
@@ -882,7 +902,7 @@ function catSpot(){      // miejsce na nowego kota: daleko od kapibary (a jeśli
 function freeSpot(){
   for (let i=0;i<100;i++){
     const x = rnd(T*1.5,(W-1.5)*T), y = rnd(T*1.5,(H-1.5)*T);
-    if (!blocked(x,y,6)) return {x,y};
+    if (!blocked(x,y,6) && !(milkMode() && catWet(x,y))) return {x,y};
   }
   return {x:W*T/2,y:H*T/2};
 }
@@ -1062,7 +1082,7 @@ function drawChasm(tx,ty){                    // przepaść: niebo i chmury w do
 
 let ru = newRu();
 function newRu(){ return {scraps:0, phase:"collect", t:0, fleeT:0, speedT:0, vanish:null, waitTap:false, tapT:0, tp:null, tpDone:false, freeze:0, yarns:[], yarnsOn:false, yarnT:0, ending:0, used:[false,false,false], parts:[]}; }
-function ruinMode(){ return level >= CONFIG.ruinFromLevel; }
+function ruinMode(){ return level >= CONFIG.ruinFromLevel && level < CONFIG.milkFromLevel; }
 function ruinLift(){ return ruinMode() && ru.phase==="levit" ? Math.min(11, ru.t*14) + Math.sin(tAcc*5)*1.2 : 0; }
 function ruinGold(){ return ruinMode() && state==="play" && (ru.speedT>0 || (ru.freeze>0 && !!ru.tp)); }
 function ruinBurst(x,y,n,cols,sp){
@@ -1470,22 +1490,23 @@ let state = "lobby", player, items, cats, score, lives, hurtT, spawnT, best = 0;
 try { best = +localStorage.getItem("pixelgame_best") || 0; } catch(e){}
 
 function newItem(){
+  if (milkMode()) return milkItem();      // mapa 6: mleko i małe laczki
   const p = freeSpot();
   p.kind = Math.random() < CONFIG.kebabChance ? "kebab" : (ruinMode() ? "scrap" : spearMode() ? "spear" : balloonMode() ? "balloon" : "orange");
   if (p.kind==="balloon") p.bv = blRand();
   return p;
 }
 
-function balloonMode(){ return level >= CONFIG.balloonFromLevel; }      // tryb łańcuszka na plecach (balony lub włócznie)
-function spearMode(){ return level >= CONFIG.spearFromLevel && !ruinMode(); }
-function mapIndex(){ return level>=CONFIG.ruinFromLevel ? 3 : level>=CONFIG.spearFromLevel ? 2 : level>=CONFIG.balloonFromLevel ? 1 : 0; }
+function balloonMode(){ return level >= CONFIG.balloonFromLevel && level < CONFIG.milkFromLevel; }      // tryb łańcuszka na plecach (balony lub włócznie)
+function spearMode(){ return level >= CONFIG.spearFromLevel && !ruinMode() && level < CONFIG.milkFromLevel; }
+function mapIndex(){ return level>=CONFIG.milkFromLevel ? 4 : level>=CONFIG.ruinFromLevel ? 3 : level>=CONFIG.spearFromLevel ? 2 : level>=CONFIG.balloonFromLevel ? 1 : 0; }
 function diff(){
-  const start = [1, CONFIG.balloonFromLevel, CONFIG.spearFromLevel, CONFIG.ruinFromLevel][mapIndex()];
+  const start = [1, CONFIG.balloonFromLevel, CONFIG.spearFromLevel, CONFIG.ruinFromLevel, CONFIG.milkFromLevel][mapIndex()];
   return 1 + CONFIG.mapDifficultyStep*mapIndex() + CONFIG.levelDifficultyStep*(level-start) + (CONFIG.veryHardLevels.includes(level) ? CONFIG.veryHardBonus : 0);
 }
 function banner(t){ bannerText = t; bannerT = 3; }
 function resetLevelState(){
-  bonusReset();
+  bonusReset(); milkReset();
   orangeOn = false; zone = null; zoneWait = 0; orangeDropT = 1;
   loseAnim = null; clearT = null; catRespawn = []; lvlMoved = false; playT = 0; growCnt = 0; ball = null; fellDone = false; fellAt = null; atkForce = null; attackDone = false; finaleT = 0; splashes = [];
   chainN = 0; chainStarted = false; trail = []; shots = []; fx = []; flyBirds = []; bigBalloon = null; wave = null;
@@ -1495,7 +1516,7 @@ function resetLevelState(){
 }
 function ballScale(){ return Math.max(0.35, Math.min(CONFIG.ballMaxScale, 0.35 + (CONFIG.ballMaxScale-0.35)*growCnt/CONFIG.fullGrow)); }      // pełny rozmiar po zebraniu fullGrow pomarańczy
 function newCat(x,y){
-  const pair = ruinMode() ? ["catG","catBr"] : spearMode() ? ["catB","catRd"] : balloonMode() ? ["catP","catO"] : ["catR","catY"];
+  const pair = milkMode() ? ["catPk","catNv"] : ruinMode() ? ["catG","catBr"] : spearMode() ? ["catB","catRd"] : balloonMode() ? ["catP","catO"] : ["catR","catY"];
   const n0 = cats.filter(c=>c.type===pair[0]).length, n1 = cats.filter(c=>c.type===pair[1]).length;
   const type = n0===n1 ? pair[Math.random()<.5?0:1] : (n0<n1 ? pair[0] : pair[1]);      // kolory kotów rozkładają się po równo (nie 1 żółty i 5 bordowych)
   return {x,y,sp:rnd(36,50)*(1+CONFIG.catLevelSpeedStep*(level-(level>CONFIG.tableLevel ? 1 : 0)-1)),type};      // ruiny po przesunięciu na mapę 5: koty tak samo szybkie jak wcześniej
@@ -1595,6 +1616,7 @@ function updateFinaleStars(dt){
   }
 }
 function updateFinale(dt){
+  if (milkMode()){ milkFinale(dt); return; }      // mapa 6: zlew pełny, tratwa
   if (spearMode()){ updateFinaleStars(dt); return; }
   if (balloonMode()){ updateFinaleBalloon(dt); return; }
   finaleT += dt;
@@ -1612,7 +1634,7 @@ function updateFinale(dt){
 }
 function nextLevel(){
   const nl = Math.min(level+1, CONFIG.maxLevel);
-  if (nl===CONFIG.balloonFromLevel || nl===CONFIG.spearFromLevel || nl===CONFIG.tableLevel || nl===CONFIG.ruinFromLevel){ if (!trans) startTrans(); return; }      // zmiana mapy: najpierw animacja przejścia
+  if (nl===CONFIG.balloonFromLevel || nl===CONFIG.spearFromLevel || nl===CONFIG.tableLevel || nl===CONFIG.ruinFromLevel || nl===CONFIG.milkFromLevel){ if (!trans) startTrans(); return; }      // zmiana mapy: najpierw animacja przejścia
   nextLevelNow();
 }
 function nextLevelNow(){
@@ -1622,7 +1644,7 @@ function nextLevelNow(){
   items = []; cats = [];
   boostT = 0; boostCD = 0; hurtT = 0; spawnT = CONFIG.firstCatAt;
   for (let i=0;i<3;i++) items.push(newItem());
-  banner("POZIOM "+level + (level===CONFIG.ruinFromLevel ? " – ruiny i zwoje!" : level===CONFIG.spearFromLevel ? " – włócznie!" : level===CONFIG.balloonFromLevel ? " – balony z wodą!" : ""));
+  banner("POZIOM "+level + (level===CONFIG.milkFromLevel ? " – zlew z mlekiem!" : level===CONFIG.ruinFromLevel ? " – ruiny i zwoje!" : level===CONFIG.spearFromLevel ? " – włócznie!" : level===CONFIG.balloonFromLevel ? " – balony z wodą!" : ""));
   if (tableMode()) tableInit();      // mapa 4: stół z mini bossami
   if (level===mapStartLevel(level)) cpScore = score;      // punkty z początku mapy (do powrotu po przegranej)
   saveGame();      // samozapis na początku każdego poziomu
@@ -1630,7 +1652,7 @@ function nextLevelNow(){
 // Przegrana (Julia): gra wraca do pierwszego poziomu tej mapy, a nie do poziomu 1. Życia od nowa, punkty jak na początku mapy.
 var cpScore = 0;
 function mapStartLevel(l){
-  return l>=CONFIG.ruinFromLevel ? CONFIG.ruinFromLevel : l>=CONFIG.tableLevel ? CONFIG.tableLevel
+  return l>=CONFIG.milkFromLevel ? CONFIG.milkFromLevel : l>=CONFIG.ruinFromLevel ? CONFIG.ruinFromLevel : l>=CONFIG.tableLevel ? CONFIG.tableLevel
        : l>=CONFIG.spearFromLevel ? CONFIG.spearFromLevel : l>=CONFIG.balloonFromLevel ? CONFIG.balloonFromLevel : 1;
 }
 function restartMap(){
@@ -2128,7 +2150,8 @@ function canvasXY(e){
   return [(e.clientX-r.left-cv.clientLeft)*320/cv.clientWidth, (e.clientY-r.top-cv.clientTop)*224/cv.clientHeight];
 }
 function throwAt(e){
-  if (tableMode()){ tableThrow(e); return; }      // mapa 4: rzut babeczką w armatę
+  if (tableMode()){ tableThrow(e); return; }
+  if (milkMode()){ milkThrow(e); return; }      // mapa 6: strzał mlekiem / rzut małym laczkiem      // mapa 4: rzut babeczką w armatę
   if (ruinMode()){ ruinTap(e); return; }      // mapka 4: dotyk wskazuje miejsce teleportu
   const pre = playT<atkAt();      // mapki 2 i 3 przed atakiem: balonem płoszy się ptaki, włócznią zbija drzewa
   if (state!=="play" || finaleT>0 || !balloonMode() || chainN<=0) return;
@@ -2927,7 +2950,7 @@ function bugsSpawn(x, y){
   for (let i=0;i<CONFIG.bugCount;i++){ const a = i/CONFIG.bugCount*Math.PI*2; bugs.push({x, y, vx:Math.cos(a)*30, vy:Math.sin(a)*30, t:rnd(0,6), ph:rnd(0,6)}); }
   hint("biedronki", "Czekoladowe biedronki! Koty czasem je gonią");
 }
-function freeSpot(){
+function bonusSpot(){
   for (let k=0;k<40;k++){
     const x = rnd(T+10, W*T-T-10), y = rnd(T+10, H*T-T-10), tx = Math.floor(x/T), ty = Math.floor(y/T);
     if (!solid[ty][tx] && Math.hypot(x-player.x, y-player.y) > 50) return {x, y};
@@ -2970,7 +2993,7 @@ function bonusTick(dt){
   }
   bonusCD -= dt;
   if (bonusCD <= 0){
-    bonusCD = rnd(CONFIG.bonusEveryMin, CONFIG.bonusEveryMax); const p = freeSpot();
+    bonusCD = rnd(CONFIG.bonusEveryMin, CONFIG.bonusEveryMax); const p = bonusSpot();
     if (p){ bonus = {kind, x:p.x, y:p.y, t:0}; hint(kind, kind==="kawa" ? "Kawa! Po niej rybka chlapie mocniej" : "Żółte serduszko! Koty staną, bo kapibara jest urocza"); }
   }
 }
@@ -3022,6 +3045,302 @@ function drawMelt(f){                            // kot po kontakcie z wodą roz
   }
   ctx.globalAlpha = 1;
 }
+// =====================================================
+// ====== MAPA 6: ZLEW Z MLEKIEM I LACZKI (Julia, 19–20.12.2026; grafiki zastępcze – potem jej obrazki z ComfyUI)
+// Każdy poziom ma tę samą podstawę (jak pomarańcza na mapie 1): zbieranie mleka → strzał mlekiem w koty (rozpuszczają się, mleko zostaje)
+// → mleko się podnosi, zostają suche wyspy, kapibara zbiera na nich małe laczki na duży laczek → zlew pełny: kapibara płynie na dużym laczku,
+// koty skaczą z pływających kartonów mleka, kapibara rzuca małymi laczkami. Kot w mleku rozpuszcza się jak farba. Poziom 2 mapy: + bańki.
+// Z ramki (brzeg zlewu) nie pluska woda. Poziomy 3–5 mapy: nowości Julii (jeszcze nie ustalone).
+function milkMode(){ return level >= CONFIG.milkFromLevel; }
+var ml = null;
+cache.catPk = mkCatImg(CATIMG.walk, LOBBY_COLORS[9][0], false, 48, LOBBY_COLORS[9][1]);      // jasnoróżowy
+cache.catNv = mkCatImg(CATIMG.walk, LOBBY_COLORS[3][0], false, 48, LOBBY_COLORS[3][1]);      // granatowy
+const MILK_SPR = {
+  karton: pxSprite(["...RR...", "..RWWR..", ".RWWWWR.", "RRRRRRRR", "RWWWWWWR", "RWBBBBWR", "RWBWWBWR", "RWBBBBWR", "RWWWWWWR", "RWWWWWWR", "RRRRRRRR"],
+                   {R:"#2a5ea8", W:"#f8f8f2", B:"#7fb8ec"}),
+  laczek: pxSprite(["S.........", "S...GGGG..", "SSGGgGgGG.", ".GGGGGGGGG", ".GGGGGGGGG", ".DDDDDDDDD"], {S:"#4e8f22", G:"#7ac943", g:"#4e8f22", D:"#3d6e1a"})
+};
+function milkPad(spr){ const c = document.createElement("canvas"); c.width = c.height = 16; c.getContext("2d").drawImage(spr, Math.floor((16-spr.width)/2), Math.floor((16-spr.height)/2)); return c; }
+cache.milk = milkPad(MILK_SPR.karton); cache.clog = milkPad(MILK_SPR.laczek);      // przedmioty do zbierania
+function milkReset(){
+  ml = {phase:"collect", ammo:0, hits:0, shootT:0, riseT:0, fillT:0, clogs:0, order:[], flooded:0, fillList:null, filled:0, dryT:[], raftT:0, endT:0,
+        spawnCD:1, spawned:0, throwCD:0, wet:Array.from({length:H},()=>Array(W).fill(0)), shots:[], cartons:[], bubbles:[], bubCD:2};
+}
+function wetAt(x,y){ if (!ml) return false; const tx = Math.floor(x/T), ty = Math.floor(y/T); return tx>0 && ty>0 && tx<W-1 && ty<H-1 && ml.wet[ty][tx] > 0; }
+function setWet(tx,ty){ if (tx>0 && ty>0 && tx<W-1 && ty<H-1 && !ml.wet[ty][tx]) ml.wet[ty][tx] = 0.001; }
+function milkPuddle(x,y,r){ const cx = Math.floor(x/T), cy = Math.floor(y/T); for (let dy=-r;dy<=r;dy++) for (let dx=-r;dx<=r;dx++) if (Math.abs(dx)+Math.abs(dy) <= r) setWet(cx+dx,cy+dy); }
+function milkMelt(c){      // kot wpada do mleka i rozpuszcza się jak farba
+  if (c.dead) return; c.dead = true;
+  fx.push({melt:1,spr:c.type,x:c.x-8,y:c.y-8,t:0}); splashes.push({x:c.x,y:c.y,t:0,col:"255,255,255"}); beep(300,.06,"triangle","water");
+}
+function milkHurt(){
+  lives--; hurtT = 1.2; capyDo("serce", player.dir); beep(150,.25,"sawtooth","cat");
+  if (lives<=0){ state = "over"; if (score>best){ best=score; try{localStorage.setItem("pixelgame_best",best);}catch(e){} } }
+}
+function milkItem(){      // mleko do zbierania, a gdy mleko się podnosi: małe laczki na suchych wyspach
+  const clog = ml && (ml.phase==="rise" || ml.phase==="fill");
+  let p = null;
+  if (clog){
+    const dry = ml.dryT.filter(([x,y])=>!ml.wet[y][x] && Math.hypot(x*T+T/2-player.x, y*T+T/2-player.y) > 24 && !items.some(i=>Math.hypot(i.x-x*T-T/2, i.y-y*T-T/2) < 12));
+    if (dry.length){ const [x,y] = dry[Math.floor(Math.random()*dry.length)]; p = {x:x*T+T/2, y:y*T+T/2}; }
+  }
+  if (!p) p = freeSpot();
+  p.kind = clog ? "clog" : (Math.random() < CONFIG.kebabChance ? "kebab" : "milk");
+  return p;
+}
+function milkGotItem(kind){
+  if (kind==="milk") ml.ammo++;
+  if (kind==="clog" && ml.phase==="rise"){
+    ml.clogs++;
+    if (ml.clogs >= CONFIG.clogNeed){ ml.phase = "fill"; ml.fillT = 0; banner("Duży laczek gotowy! Zlew się zalewa"); beep(520,.12,"triangle","collect"); }
+  }
+}
+function milkStartRise(){
+  ml.phase = "rise"; ml.riseT = 0; ml.flooded = 0;
+  const isl = [];                                                      // suche wyspy rozłożone po zlewie
+  for (let k=0;k<300 && isl.length<CONFIG.milkIslands;k++){
+    const x = 2+Math.floor(Math.random()*(W-4)), y = 2+Math.floor(Math.random()*(H-4));
+    if (!ml.wet[y][x] && isl.every(q=>Math.hypot(q.x-x,q.y-y) >= 5)) isl.push({x,y});
+  }
+  ml.dryT = []; const rest = [];
+  for (let y=1;y<H-1;y++) for (let x=1;x<W-1;x++){
+    if (ml.wet[y][x]) continue;
+    let d = 99; for (const q of isl) d = Math.min(d, Math.hypot(q.x-x,q.y-y));
+    if (d <= CONFIG.milkIslandR) ml.dryT.push([x,y]); else rest.push([x,y,d+Math.random()*1.5]);
+  }
+  rest.sort((a,b)=>b[2]-a[2]); ml.order = rest;                         // mleko zalewa najpierw miejsca najdalej od wysp
+  items = items.filter(i=>i.kind!=="milk");
+  banner("Mleko się podnosi! Zbieraj laczki na suchych miejscach"); beep(330,.15,"triangle","water");
+}
+function milkStartRaft(){
+  ml.phase = "raft"; ml.raftT = 0; ml.endT = 0; finaleT = 0.0001; items = []; ml.bubbles = [];
+  for (let y=1;y<H-1;y++) for (let x=1;x<W-1;x++) setWet(x,y);
+  for (const c of cats){ if (c.dead) continue; c.bub = false; if (ml.cartons.length < 4 && Math.hypot(c.x-player.x,c.y-player.y) > 40){ const k = milkCarton(c.x,c.y); k.cat = c; c.leapT = 0; c.stunT = 0; c.leapCD = 1.5; } else milkMelt(c); }
+  cats = cats.filter(c=>!c.dead); ml.spawned = cats.length; ml.spawnCD = 1.5;
+  banner("Zlew pełny! Płyń na laczku i rzucaj małymi laczkami (klik/dotyk)");
+}
+function milkCarton(x,y){
+  const a = Math.random()*Math.PI*2, v = rnd(6,12);
+  const k = {x:Math.max(T+10,Math.min(W*T-T-10,x)), y:Math.max(T+12,Math.min(H*T-T-10,y)), vx:Math.cos(a)*v, vy:Math.sin(a)*v, cat:null, ph:Math.random()*6, empty:0};
+  ml.cartons.push(k); return k;
+}
+function milkSpawnCarton(){      // kot przypływa na kartonie mleka z brzegu zlewu, daleko od kapibary
+  let pos = null;
+  for (let t=0;t<12;t++){
+    const side = Math.floor(Math.random()*4), x = side===0 ? T+10 : side===1 ? W*T-T-10 : rnd(T+10,W*T-T-10), y = side===2 ? T+12 : side===3 ? H*T-T-10 : rnd(T+12,H*T-T-10);
+    const d = Math.hypot(x-player.x,y-player.y);
+    if (!pos || d > pos.d) pos = {x,y,d};
+    if (d > 110) break;
+  }
+  const k = milkCarton(pos.x, pos.y), a = Math.atan2(H*T/2-k.y, W*T/2-k.x)+rnd(-0.6,0.6), v = rnd(8,14);
+  k.vx = Math.cos(a)*v; k.vy = Math.sin(a)*v;
+  const c = newCat(k.x, k.y-5); c.leapCD = 2; k.cat = c; cats.push(c); ml.spawned++;
+}
+function milkThrow(e){      // strzał mlekiem (przed powodzią) albo rzut małym laczkiem (na tratwie)
+  if (state!=="play" || !ml || !lvlMoved) return;
+  let [x,y] = canvasXY(e); x = Math.max(T, Math.min(W*T-T, x)); y = Math.max(T, Math.min(H*T-T, y));
+  if (ml.phase==="raft"){ if (ml.throwCD>0 || ml.raftT>=CONFIG.raftTime) return; ml.throwCD = CONFIG.clogThrowCD; }
+  else { if (ml.phase==="collect" || ml.ammo<=0) return; ml.ammo--; }
+  const d = Math.hypot(x-player.x, y-player.y);
+  ml.shots.push({milk: ml.phase!=="raft", sx:player.x, sy:player.y-6, x:player.x, y:player.y-6, tx:x, ty:y, t:0, k:0, dur:Math.max(.15, d/240)});
+  player.dir = x>=player.x ? 1 : -1; player.face = 0; capyDo("rzut", player.dir); beep(700,.05,"triangle","throw");
+}
+function milkShots(dt){
+  ml.shots = ml.shots.filter(s=>{
+    s.t += dt/s.dur; const k = Math.min(1,s.t); s.x = s.sx+(s.tx-s.sx)*k; s.y = s.sy+(s.ty-s.sy)*k; s.k = k;
+    if (k < 1) return true;
+    let hit = null, hd = 12;
+    for (const c of cats){ if (c.dead || c.bub) continue; const d = Math.hypot(c.x-s.tx, c.y-s.ty); if (d < hd){ hd = d; hit = c; } }
+    if (hit){ const q = ml.cartons.find(q=>q.cat===hit); if (q) q.cat = null; milkMelt(hit); if (s.milk) ml.hits++; }
+    else splashes.push({x:s.tx,y:s.ty,t:0,col:"255,255,255"});
+    if (s.milk && ml.phase!=="raft") milkPuddle(hit ? hit.x : s.tx, hit ? hit.y : s.ty, hit ? 1 : 0);      // rozlane mleko zostaje na dnie zlewu
+    return false;
+  });
+}
+function milkCat(s, dt){      // kot a mleko (przed powodzią): true = kot obsłużony, reszta ruchu pominięta
+  if (s.bub) return true;                                              // kot w bańce
+  const landed = s.inLeap && !(s.leapT>0); s.inLeap = s.leapT>0;
+  if (s.leapT>0) return false;
+  if (!wetAt(s.x, s.y+5)){ s.wetT = 0; return false; }
+  if (landed){ milkMelt(s); return true; }                              // źle skoczył: wpadł do mleka
+  s.wetT = (s.wetT||0) + dt;                                           // mleko zalało miejsce pod kotem: kot ucieka na suche
+  if (s.wetT > 1.2){ milkMelt(s); return true; }
+  let goal = null, bd = 1e9; const cx = Math.floor(s.x/T), cy = Math.floor(s.y/T);
+  for (let y=Math.max(1,cy-3); y<=Math.min(H-2,cy+3); y++) for (let x=Math.max(1,cx-3); x<=Math.min(W-2,cx+3); x++) if (!ml.wet[y][x]){ const d = Math.hypot(x*T+T/2-s.x, y*T+T/2-s.y); if (d < bd){ bd = d; goal = [x*T+T/2, y*T+T/2-4]; } }
+  if (!goal){ milkMelt(s); return true; }
+  const a = Math.atan2(goal[1]-s.y, goal[0]-s.x), v = s.sp*CONFIG.catSpeedMul*1.2;
+  s.x += Math.cos(a)*v*dt; s.y += Math.sin(a)*v*dt; s.moving = true;
+  return true;
+}
+function catWet(x,y){ return wetAt(x,y+5) || wetAt(x-5,y+5) || wetAt(x+5,y+5) || wetAt(x,y-3); }      // łapy i boki kota (nie tylko środek)
+function milkBlocks(s,x,y){ return milkMode() && ml && !(s.leapT>0) && !(s.wetT>0) && catWet(x,y) && !catWet(s.x,s.y); }      // koty nie wchodzą do mleka
+function milkBubbles(dt){      // poziom 2 mapy 6: bańki – kot w bańce odlatuje, bańka pęka, kot spada (do mleka = rozpuszcza się)
+  ml.bubCD -= dt;
+  if (ml.bubCD <= 0 && ml.bubbles.length < 4){
+    const cc = cats.filter(c=>!c.dead && !c.bub), c = cc.length ? cc[Math.floor(Math.random()*cc.length)] : null;      // bańka pojawia się niedaleko kota
+    let p = c ? {x:c.x+rnd(-45,45), y:c.y+rnd(-45,45)} : freeSpot(); p.x = Math.max(T+8,Math.min(W*T-T-8,p.x)); p.y = Math.max(T+8,Math.min(H*T-T-8,p.y)); const a = Math.random()*Math.PI*2;
+    ml.bubbles.push({x:p.x, y:p.y, vx:Math.cos(a)*9, vy:Math.sin(a)*9, t:0, cat:null, ct:0});
+    ml.bubCD = rnd(CONFIG.bubbleEveryMin, CONFIG.bubbleEveryMax);
+  }
+  ml.bubbles = ml.bubbles.filter(b=>{
+    b.t += dt;
+    if (b.cat){
+      const c = b.cat; b.ct += dt; c.y = Math.max(T+6, c.y-12*dt); b.x = c.x; b.y = c.y-2;
+      if (b.ct >= CONFIG.bubbleHold || c.dead){
+        c.bub = false; splashes.push({x:b.x,y:b.y,t:0,col:"200,235,255"}); beep(900,.04,"triangle","collect");
+        if (!c.dead){ if (wetAt(c.x,c.y+5)) milkMelt(c); else { c.stunT = 1.2; c.quietStun = false; } }
+        return false;
+      }
+      return true;
+    }
+    b.x += b.vx*dt; b.y += b.vy*dt;
+    if (b.x < T+8 || b.x > W*T-T-8) b.vx = -b.vx;
+    if (b.y < T+8 || b.y > H*T-T-8) b.vy = -b.vy;
+    for (const c of cats){ if (c.dead || c.bub || c.flying) continue; if (Math.hypot(c.x-b.x, c.y-b.y) < 11){ b.cat = c; b.ct = 0; c.bub = true; c.leapT = 0; c.moving = false; beep(760,.06,"triangle","collect"); break; } }
+    if (!b.cat && b.t >= CONFIG.bubbleLife){ splashes.push({x:b.x,y:b.y,t:0,col:"200,235,255"}); return false; }
+    return true;
+  });
+}
+function milkUpdate(dt){      // mapa 6 przed powodzią (wywoływane w update)
+  for (let y=1;y<H-1;y++) for (let x=1;x<W-1;x++) if (ml.wet[y][x]) ml.wet[y][x] += dt;
+  milkShots(dt);
+  if (ml.phase==="collect" && playT >= CONFIG.milkShootAt){ ml.phase = "shoot"; banner("Strzelaj mlekiem w koty! (klik/dotyk)"); beep(660,.08,"square","collect"); }
+  else if (ml.phase==="shoot"){ ml.shootT += dt; if (ml.hits >= CONFIG.milkShootHits || ml.shootT >= CONFIG.milkShootTime) milkStartRise(); }
+  else if (ml.phase==="rise"){
+    ml.riseT += dt;
+    const n = Math.floor(ml.order.length*Math.min(1, ml.riseT/CONFIG.milkRiseTime));
+    while (ml.flooded < n){ const [x,y] = ml.order[ml.flooded++]; setWet(x,y); }
+  }
+  else if (ml.phase==="fill"){
+    ml.fillT += dt;
+    if (!ml.fillList){ ml.fillList = ml.order.slice(ml.flooded).concat(ml.dryT.slice().sort(()=>Math.random()-.5)); ml.filled = 0; }
+    const n = Math.floor(ml.fillList.length*Math.min(1, ml.fillT/CONFIG.milkFillTime));
+    while (ml.filled < n){ const [x,y] = ml.fillList[ml.filled++]; setWet(x,y); }
+    if (ml.fillT >= CONFIG.milkFillTime){ milkStartRaft(); return; }
+  }
+  if (ml.phase==="rise" || ml.phase==="fill") items = items.filter(i=>!wetAt(i.x,i.y));      // laczek zalany mlekiem odpływa
+  if (level===CONFIG.bubbleLevel) milkBubbles(dt);
+}
+function milkFinale(dt){      // zlew pełny: kapibara płynie na dużym laczku, koty skaczą z kartonów
+  finaleT += dt; ml.raftT += dt;
+  boostT = Math.max(0, boostT-dt); boostCD = Math.max(0, boostCD-dt); hurtT = Math.max(0, hurtT-dt); ml.throwCD = Math.max(0, ml.throwCD-dt);
+  for (let y=1;y<H-1;y++) for (let x=1;x<W-1;x++) if (ml.wet[y][x]) ml.wet[y][x] += dt;
+  let [dx,dy,analog] = dirInput(); if (dx&&dy&&!analog){ dx*=.7071; dy*=.7071; }
+  player.moving = !!(dx||dy); if (dx>0) player.dir = 1; if (dx<0) player.dir = -1; capyTurn(dx,dy);
+  const spd = CONFIG.playerSpeed*CONFIG.raftSpeed*(boostT>0 ? CONFIG.boostMultiplier : 1);
+  player.x = Math.max(T+9, Math.min(W*T-T-9, player.x+dx*spd*dt)); player.y = Math.max(T+9, Math.min(H*T-T-9, player.y+dy*spd*dt));
+  if (player.moving) player.step += dt*10;
+  pVX = dx*spd; pVY = dy*spd;
+  const ending = ml.raftT >= CONFIG.raftTime;
+  for (const k of ml.cartons){
+    k.x += k.vx*dt; k.y += k.vy*dt; k.ph += dt;
+    if (k.x < T+10 || k.x > W*T-T-10){ k.vx = -k.vx; k.x = Math.max(T+10,Math.min(W*T-T-10,k.x)); }
+    if (k.y < T+12 || k.y > H*T-T-10){ k.vy = -k.vy; k.y = Math.max(T+12,Math.min(H*T-T-10,k.y)); }
+    if (k.cat && k.cat.dead) k.cat = null;
+    if (k.cat){ k.empty = 0; k.cat.x = k.x; k.cat.y = k.y-5; } else k.empty += dt;
+  }
+  ml.cartons = ml.cartons.filter(k=>k.cat || k.empty < 10);
+  for (const s of cats){
+    if (s.dead) continue;
+    s.leapCD = Math.max(0,(s.leapCD||0)-dt);
+    const k = ml.cartons.find(q=>q.cat===s);
+    if (k){
+      s.moving = false;
+      if (!ending && s.leapCD<=0 && Math.hypot(player.x-s.x, player.y-s.y) < CONFIG.leapRange && Math.random() < CONFIG.raftLeapChance*diff()*dt){
+        k.cat = null; s.leapT = CONFIG.leapTime; s.la = leadAngle(s); s.leapCD = CONFIG.leapCooldown; beep(500,.05,"square","cat");
+      }
+      continue;
+    }
+    if (s.leapT > 0){                                                  // skok z kartonu na tratwę
+      s.leapT -= dt; let dA = leadAngle(s) - s.la; while (dA > Math.PI) dA -= 2*Math.PI; while (dA < -Math.PI) dA += 2*Math.PI;
+      s.la += Math.max(-2*dt, Math.min(2*dt, dA));
+      s.x += Math.cos(s.la)*CONFIG.leapSpeed*dt; s.y += Math.sin(s.la)*CONFIG.leapSpeed*dt; s.moving = true;
+      if (Math.hypot(s.x-player.x, s.y-player.y) < 9.9 && hurtT<=0){ milkHurt(); milkMelt(s); continue; }      // złapał kapibarę, potem spada do mleka
+      if (s.leapT <= 0){ const q = ml.cartons.find(q=>!q.cat && Math.hypot(q.x-s.x, q.y-5-s.y) < 10); if (q) q.cat = s; else milkMelt(s); }
+      continue;
+    }
+    milkMelt(s);                                                       // kot poza kartonem i poza skokiem wpada do mleka
+  }
+  cats = cats.filter(c=>!c.dead);
+  milkShots(dt);
+  const total = Math.round(CONFIG.raftCats*diff()), maxOn = Math.min(5, 2+(level-CONFIG.milkFromLevel));
+  ml.spawnCD -= dt;
+  if (!ending && ml.spawnCD <= 0 && cats.length < maxOn && ml.spawned < total){ milkSpawnCarton(); ml.spawnCD = rnd(1.6,2.8)/diff(); }
+  if (!ending && ml.spawned >= total && cats.length===0) ml.raftT = CONFIG.raftTime;      // wszystkie koty w mleku: koniec wcześniej
+  if (ml.raftT >= CONFIG.raftTime){
+    if (!ml.endT){ banner("Udało się! Koty wpadły do mleka"); for (const c of cats) milkMelt(c); cats = []; for (const k of ml.cartons) k.cat = null; }
+    ml.endT += dt;
+    if (ml.endT > 1.8 && state==="play") nextLevel();
+  }
+}
+let sinkCv = null;
+function sinkFloor(){      // dno zlewu (grafika zastępcza)
+  if (sinkCv) return sinkCv;
+  sinkCv = document.createElement("canvas"); sinkCv.width = 320; sinkCv.height = 224; const g = sinkCv.getContext("2d");
+  g.fillStyle = "#b9c4cc"; g.fillRect(0,0,320,224);
+  g.fillStyle = "#aab5be"; for (let x=T;x<W*T;x+=T) g.fillRect(x,0,1,224); for (let y=T;y<H*T;y+=T) g.fillRect(0,y,320,1);
+  g.fillStyle = "#c8d2d9"; for (let i=0;i<70;i++) g.fillRect(Math.floor(rnd(T,W*T-T)), Math.floor(rnd(T,H*T-T)), 2, 1);
+  return sinkCv;
+}
+function drawSinkRim(x,y){      // brzeg zlewu i blat
+  ctx.fillStyle = "#dfe5ea"; ctx.fillRect(x*T,y*T,T,T);
+  ctx.fillStyle = "#f4f7f9"; ctx.fillRect(x*T, y*T+(y===0?3:9), T, 1);
+  ctx.fillStyle = "#9eaab3";
+  if (y===0 && x>0 && x<W-1) ctx.fillRect(x*T, T-3, T, 3);
+  if (y===H-1 && x>0 && x<W-1) ctx.fillRect(x*T, y*T, T, 2);
+  if (x===0 && y>0 && y<H-1) ctx.fillRect(T-3, y*T, 3, T);
+  if (x===W-1 && y>0 && y<H-1) ctx.fillRect(x*T, y*T, 2, T);
+}
+function drawMilkLow(){      // mleko, kartony i tratwa (pod kotami i kapibarą)
+  if (!ml) return;
+  for (let y=1;y<H-1;y++) for (let x=1;x<W-1;x++){
+    const w = ml.wet[y][x]; if (!w) continue;
+    ctx.globalAlpha = Math.min(1, w/0.5);
+    ctx.fillStyle = "#f7f3ea"; ctx.fillRect(x*T, y*T, T, T);
+    ctx.fillStyle = "#ddd5c4";
+    if (y>1 && !ml.wet[y-1][x]) ctx.fillRect(x*T, y*T, T, 2);
+    if (y<H-2 && !ml.wet[y+1][x]) ctx.fillRect(x*T, y*T+T-2, T, 2);
+    if (x>1 && !ml.wet[y][x-1]) ctx.fillRect(x*T, y*T, 2, T);
+    if (x<W-2 && !ml.wet[y][x+1]) ctx.fillRect(x*T+T-2, y*T, 2, T);
+    if ((x*7+y*13)%5===0){ ctx.fillStyle = "#ffffff"; ctx.fillRect(x*T+5+Math.round(Math.sin(tAcc*2+x+y)*3), y*T+7, 5, 1); }
+  }
+  ctx.globalAlpha = 1;
+  for (const k of ml.cartons){
+    const bob = Math.round(Math.sin(k.ph*3)), al = k.cat ? 1 : Math.max(0, 1-(k.empty-7)/3);
+    ctx.globalAlpha = Math.min(1, al);
+    ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(Math.round(k.x), Math.round(k.y+11), 9, 3, 0, 0, Math.PI*2); ctx.stroke();
+    ctx.drawImage(MILK_SPR.karton, Math.round(k.x-6), Math.round(k.y-4+bob), 12, 16);
+    ctx.globalAlpha = 1;
+  }
+  if (ml.phase==="raft"){      // duży laczek = tratwa pod kapibarą
+    const bob = Math.round(Math.sin(tAcc*3));
+    ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(Math.round(player.x), Math.round(player.y+11), 19, 5, 0, 0, Math.PI*2); ctx.stroke();
+    ctx.save(); ctx.translate(Math.round(player.x), Math.round(player.y+4+bob)); if (player.dir<0) ctx.scale(-1,1);
+    ctx.drawImage(MILK_SPR.laczek, -15, 0, 30, 18); ctx.restore();
+  }
+}
+function drawMilkHigh(){      // bańki i lecące mleko / laczki (nad kotami)
+  if (!ml) return;
+  for (const b of ml.bubbles){
+    const r = b.cat ? 11 : 7;
+    ctx.fillStyle = "rgba(220,240,255,.25)"; ctx.beginPath(); ctx.arc(Math.round(b.x), Math.round(b.y), r, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "rgba(200,235,255,.95)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(Math.round(b.x), Math.round(b.y), r, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(b.x-r*0.5), Math.round(b.y-r*0.55), 2, 2);
+  }
+  for (const s of ml.shots){
+    const arc = Math.sin(Math.PI*s.k)*12;
+    if (s.milk){ ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(s.x-2), Math.round(s.y-2-arc), 4, 4); ctx.fillStyle = "#e6e0d2"; ctx.fillRect(Math.round(s.x-2), Math.round(s.y+1-arc), 4, 1); }
+    else { ctx.save(); ctx.translate(Math.round(s.x), Math.round(s.y-arc)); ctx.rotate(s.k*9); ctx.drawImage(MILK_SPR.laczek, -5, -3); ctx.restore(); }
+  }
+}
+function milkHud(){
+  if (!ml) return "";
+  if (ml.phase==="collect") return "Mleko: "+ml.ammo+" · strzał za "+fmtTime(CONFIG.milkShootAt-playT+0.999);
+  if (ml.phase==="shoot") return "Mleko: "+ml.ammo+" · koty w mleku: "+ml.hits+"/"+CONFIG.milkShootHits;
+  if (ml.phase==="rise" || ml.phase==="fill") return "Laczki: "+Math.min(ml.clogs,CONFIG.clogNeed)+"/"+CONFIG.clogNeed+(ml.ammo>0 ? " · mleko: "+ml.ammo : "");
+  return ml.raftT < CONFIG.raftTime ? "Tratwa: "+Math.ceil(CONFIG.raftTime-ml.raftT)+" s" : "Udało się!";
+}
+
 // ====== PODPOWIEDZI (Julia: krótkie wyjaśnienie w chwili, gdy coś pojawia się pierwszy raz; gra pamięta, co już pokazała)
 let hintSeen = {}; try{ hintSeen = JSON.parse(localStorage.getItem("kebab_hints")||"{}")||{}; }catch(e){}
 const hintQ = [];
@@ -3052,7 +3371,7 @@ function update(dt){
   if (!balloonMode() && orangeOn && orangeDropT<0.35 && !fellDone){ orangeDropT += dt; return; }      // chwila przerwy: gra stoi, dopóki pomarańcza nie spadnie na głowę
   if (finaleT>0){ updateFinale(dt); return; }
   if (!lvlMoved){ const [ix,iy] = dirInput(); if (!(ix||iy)) return; }      // czas i wszystko inne ruszają dopiero, gdy kapibara pierwszy raz się ruszy na poziomie
-  updateEdgeEv(dt);
+  if (!milkMode()) updateEdgeEv(dt);      // mapa 6: z brzegu zlewu nie pluska woda (Julia)
   if (catRespawn.length && finaleT===0){                    // kot rozpuszczony wodą wraca po 30 s
     catRespawn = catRespawn.map(t=>t-dt);
     while (catRespawn.length && catRespawn[0] <= 0){
@@ -3060,8 +3379,9 @@ function update(dt){
       { const p = catSpot(); cats.push(newCat(p.x,p.y)); }
     }
   }
-  updateZone(dt);
+  if (!milkMode()) updateZone(dt);
   playT += dt;
+  if (milkMode()){ milkUpdate(dt); if (finaleT>0) return; }      // mapa 6: mleko, wyspy, laczki
   if (balloonMode() && !ruinMode() && !chainStarted && playT>=CONFIG.headAt){ chainStarted = true; chainN = 1; }   // łańcuszek balonów
   if (!fellDone && (balloonMode() ? playT>=CONFIG.fallAt : growCnt>=CONFIG.fullGrow)){     // pomarańcza spada, gdy urośnie do pełnego rozmiaru
     fellDone = true; fellAt = playT;
@@ -3095,7 +3415,7 @@ function update(dt){
   if (player.moving && !lvlMoved){ lvlMoved = true; spawnT = 0; }      // pierwszy ruch kapibary: od razu pojawia się kot
   if (dx&&dy&&!analog){ dx*=.7071; dy*=.7071; }
   if (dx>0) player.dir = 1; if (dx<0) player.dir = -1; capyTurn(dx,dy);
-  const spd = CONFIG.playerSpeed * (ruinMode() && ru.speedT>0 ? RUIN.speedMul : 1) * (boostT>0 ? CONFIG.boostMultiplier : 1) * ((!balloonMode() && ball && playT<atkAt()) ? CONFIG.rollSpeedBonus : 1);
+  const spd = CONFIG.playerSpeed * (milkMode() && wetAt(player.x,player.y) ? CONFIG.milkWade : 1) * (ruinMode() && ru.speedT>0 ? RUIN.speedMul : 1) * (boostT>0 ? CONFIG.boostMultiplier : 1) * ((!balloonMode() && ball && playT<atkAt()) ? CONFIG.rollSpeedBonus : 1);
   boostT = Math.max(0, boostT-dt); boostCD = Math.max(0, boostCD-dt);
   const nx = player.x + dx*spd*dt, ny = player.y + dy*spd*dt;
   if (!blocked(nx,player.y,5)) player.x = nx;
@@ -3116,6 +3436,7 @@ function update(dt){
     if (Math.hypot(c.x-player.x,c.y-player.y) < 10){
       score += c.kind==="kebab" ? CONFIG.kebabPoints : CONFIG.orangePoints;
       if (c.kind==="scrap") ruinGotScrap();
+      if (milkMode()) milkGotItem(c.kind);
       if (c.kind==="orange" && orangeOn && !fellDone) growCnt = Math.min(growCnt+1, CONFIG.fullGrow);     // pomarańcza rośnie z każdą zebraną
       if ((c.kind==="balloon"||c.kind==="spear") && chainStarted && playT>=CONFIG.growAt) chainN = Math.min(chainN+1, 40);   // łańcuszek się wydłuża
       beep(880,.07,"square","collect"); beep(1320,.1,"square","collect");
@@ -3123,11 +3444,11 @@ function update(dt){
     }
     return true;
   });
-  while (items.length < 3) items.push(newItem());
+  while (items.length < 3 && !(milkMode() && ml.phase==="fill")) items.push(newItem());
 
   // koty (od momentu spadnięcia pomarańczy nowe się już nie pojawiają, aż do ataku)
   spawnT -= dt;
-  const maxCats = Math.max(1, CONFIG.catsStart + CONFIG.catsPerLevel*(level - [1, CONFIG.balloonFromLevel, CONFIG.spearFromLevel, CONFIG.ruinFromLevel][mapIndex()]));      // liczba kotów naraz zależy tylko od poziomu (nie od punktów)
+  const maxCats = Math.max(1, CONFIG.catsStart + CONFIG.catsPerLevel*(level - [1, CONFIG.balloonFromLevel, CONFIG.spearFromLevel, CONFIG.ruinFromLevel, CONFIG.milkFromLevel][mapIndex()]));      // liczba kotów naraz zależy tylko od poziomu (nie od punktów)
   if ((balloonMode() ? playT < atkAt() : !fellDone) && lvlMoved && spawnT <= 0 && cats.length < maxCats){
     let return_ = false;
     if (firstPair && level===1 && cats.length===0 && !spearMode() && !balloonMode()){      // dwa koty przeciwnych kolorów w losowych miejscach, nie obok siebie
@@ -3148,7 +3469,8 @@ function update(dt){
   pVX = _ppx===null||dt<=0 ? 0 : Math.max(-90,Math.min(90,(player.x-_ppx)/dt)); pVY = _ppy===null||dt<=0 ? 0 : Math.max(-90,Math.min(90,(player.y-_ppy)/dt)); _ppx = player.x; _ppy = player.y;
   buildFlow();
   for (const s of cats){
-    if (s.hyp || s.carried) continue;      // mapka 4: kot goni włóczkę albo odlatuje na ptaku/chmurce
+    if (s.hyp || s.carried) continue;
+    if (milkMode() && milkCat(s, dt)) continue;      // mapa 6: kot w bańce albo w mleku      // mapka 4: kot goni włóczkę albo odlatuje na ptaku/chmurce
     if (s.stunT > 0){ s.stunT -= dt; s.moving = false; if (s.stunT <= 0) s.quietStun = false; continue; }      // ogłuszony kot stoi i nie atakuje
     if (spearMode()){
       if (!s.spear){
@@ -3203,8 +3525,8 @@ function update(dt){
       if (Math.ceil(gd.hp*4) !== before) beep(170,.04,"square","hit");
       if (gd.hp <= 0){ guard = guard.filter(q=>q!==gd); splashes.push({x:gd.x,y:gd.y,t:0}); beep(330,.1,"triangle","hit"); }
     } else {
-      if (!blocked(sx,s.y,5)) s.x = sx;
-      if (!blocked(s.x,sy,5)) s.y = sy;
+      if (!blocked(sx,s.y,5) && !milkBlocks(s,sx,s.y)) s.x = sx;
+      if (!blocked(s.x,sy,5) && !milkBlocks(s,s.x,sy)) s.y = sy;
     }
     s.missT = Math.max(0,(s.missT||0)-dt);
     const onBall = ball && playT>=atkAt();      // tylko w ataku kapibara stoi na pomarańczy
@@ -3394,6 +3716,7 @@ function drawTimer(){
   ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0,210,320,14);
   if (state==="play" && boostCD>0) text("Shift za "+fmtTime(boostCD+0.999),314,205,9,"#fff","right");
   text("CZAS "+fmtTime(playT),6,220,9,"#fff");
+  if (milkMode()){ text(milkHud(),314,220,9,"#ffd23f","right"); return; }
   const n = nextEvent();
   if (ruinMode()){
     let m;
@@ -3767,13 +4090,14 @@ function drawLobbyGrass(){                                   // trawa i ozdoby n
 function draw(){
   if (tableMode() && state!=="lobby" && state!=="bye" && state!=="intro"){ drawTable(); return; }      // mapa 4: stół z mini bossami
   const play = state!=="lobby" && state!=="bye" && state!=="intro", sandM = spearMode() && play;
-  const roof = balloonMode() && !spearMode() && !ruinMode() && play, ruinM = ruinMode() && play;
+  const roof = balloonMode() && !spearMode() && !ruinMode() && play, ruinM = ruinMode() && play, milkM = milkMode() && play;
   tintLayer("floor", ()=>{
-    if (sandM) { if (sandReady) ctx.drawImage(SAND_IMG,0,0,320,224); else ctx.drawImage(sandCache,0,0); }
+    if (milkM) ctx.drawImage(sinkFloor(),0,0);
+    else if (sandM) { if (sandReady) ctx.drawImage(SAND_IMG,0,0,320,224); else ctx.drawImage(sandCache,0,0); }
     else if (ruinM) ctx.drawImage(stoneCache,0,0);
     else if (roof) { if (roofReady) ctx.drawImage(pxImg(ROOF_IMG,0,0,ROOF_IMG.naturalWidth,ROOF_IMG.naturalHeight,320,224,40) || ROOF_IMG,0,0,320,224); else ctx.drawImage(roofCache,0,0); }
     else drawGrassBG("#7dc552");
-  }, {key: sandM?(sandReady?"s2":"s"):ruinM?"r":roof?(roofReady&&flowersReady?"o2":"o"):"g"});
+  }, {key: milkM?"m":sandM?(sandReady?"s2":"s"):ruinM?"r":roof?(roofReady&&flowersReady?"o2":"o"):"g"});
 
   if (state==="lobby"){ drawLobby(); return; }
   if (state==="bye"){ drawBye(); return; }
@@ -3784,7 +4108,7 @@ function draw(){
   // obramowanie (rzeka / lawa / przepaść / trawa) i przeszkody
   tintLayer("border", ()=>{
     if (roof && flowersReady){ drawFlowerBorder(); return; }
-    for (let y=0;y<H;y++) for (let x=0;x<W;x++) if (solid[y][x] && (x===0||y===0||x===W-1||y===H-1)){ if (ruinM) drawChasm(x,y); else if (sandM) drawLava(x,y); else if (roof) drawTerraceTile(x,y); else drawWater(x,y); }
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++) if (solid[y][x] && (x===0||y===0||x===W-1||y===H-1)){ if (milkM) drawSinkRim(x,y); else if (ruinM) drawChasm(x,y); else if (sandM) drawLava(x,y); else if (roof) drawTerraceTile(x,y); else drawWater(x,y); }
   }, {rects:[[0,0,320,16],[0,208,320,16],[0,16,16,192],[304,16,16,192]]});
   let obSig = (ruinM?"r":sandM?"s":roof?"o":"g"), obRects = [];
   for (let y=1;y<H-1;y++) for (let x=1;x<W-1;x++) if (solid[y][x]){ obSig += x+","+y+":"+((treeKind[y]&&treeKind[y][x])||0)+";"; obRects.push([x*T-10,y*T-12,T+20,T+22]); }
@@ -3820,6 +4144,7 @@ function draw(){
     ctx.strokeStyle = "#bfe6ff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(Math.round(p.x),Math.round(p.y),p.r*0.85,p.r*0.6,0,0,Math.PI*2); ctx.stroke();
     ctx.globalAlpha = 1;
   }
+  if (milkM) drawMilkLow();      // mapa 6: mleko, kartony, tratwa
   // wbite włócznie
   for (const sp of spears){
     const w = sp.claim && sp.playT>0 ? Math.sin(tAcc*30)*0.18 : 0;
@@ -3905,6 +4230,7 @@ function draw(){
     const arc = Math.sin(Math.PI*(s.k||0))*12;
     pxDraw(ctx, cache[s.bv||(s.bv=blRand())], Math.round(s.x-7), Math.round(s.y-7-arc), 14, 14);
   }
+  if (milkM) drawMilkHigh();      // mapa 6: bańki, lecące mleko i laczki
   // plusk wody
   for (const sp of splashes){
     const k = sp.t/0.7, r = 3+k*9;
