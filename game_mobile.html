@@ -252,6 +252,11 @@ const CONFIG = {
   windTime: 4,                // jak długo wieje
   windSlow: 0.6,              // szybkość kota pod wiatr (0.6 = 60%)
   windPush: 45,               // jak mocno wiatr niesie balon (piksele na sekundę)
+  sandAttackMax: 75,          // mapa 3: atak zaczyna się najpóźniej po tylu sekundach, nawet gdy zostały ruiny (czas na mapie to czas maksymalny)
+  emberFirst: 20,             // mapa 3: po ilu sekundach (jak pole na mapie 1: pierwsza faza na czas) przy lawie pojawia się pierwszy żar (Julia: żar z lawy niszczy ruiny)
+  emberTime: 6,               // mapa 3: jak długo kapibara jest gorąca po podniesieniu żaru
+  emberEveryMin: 3,           // mapa 3: przerwa przed następnym żarem (od–do, liczona od wystygnięcia)
+  emberEveryMax: 6,
   milkFromLevel: 22,          // mapa 6: zlew z mlekiem i laczkami (Julia), poziomy 22–26
   milkShootAt: 20,            // mapa 6: po tylu sekundach zbierania mleka kapibara zaczyna strzelać mlekiem w koty
   milkShootHits: 3,           // mapa 6: ile kotów trzeba rozpuścić mlekiem, żeby mleko zaczęło się podnosić
@@ -297,7 +302,7 @@ const CONFIG = {
   spearLure: 80,              // z jakiej odległości kot zauważa wbitą włócznię
   spearPlay: 1.6,             // jak długo kot bawi się piórkiem, zanim włócznia się złamie
   starCount: 5,               // ile gwiazd spada na końcu ataku
-  puddleMax: 62,              // promień dużej kałuży od gwiazdy
+  puddleMax: 34,              // promień dużej kałuży od gwiazdy (Julia: 62 było za duże)
   balloonFromLevel: 6,        // od którego poziomu pomarańcze zamieniają się w balony z wodą
   balloonRadius: 24,          // zasięg rozbryzgu balonu (piksele)
   dizzyLaps: 2,               // ile okrążeń wokół drzewa kręci kotu w głowie
@@ -1534,7 +1539,7 @@ function diff(){
 }
 function banner(t){ bannerText = t; bannerT = 3; }
 function resetLevelState(){
-  bonusReset(); milkReset(); roofReset();
+  bonusReset(); milkReset(); roofReset(); sandReset();
   orangeOn = false; zone = null; zoneWait = 0; orangeDropT = 1;
   loseAnim = null; clearT = null; catRespawn = []; lvlMoved = false; playT = 0; growCnt = 0; ball = null; fellDone = false; fellAt = null; atkForce = null; attackDone = false; finaleT = 0; splashes = [];
   chainN = 0; chainStarted = false; trail = []; shots = []; fx = []; flyBirds = []; bigBalloon = null; wave = null;
@@ -2237,7 +2242,7 @@ function throwAt(e){
   x = Math.max(T, Math.min(W*T-T, x)); y = Math.max(T, Math.min(H*T-T, y));
   chainN--;
   if (spearMode()){
-    const ox = pre ? player.x : BOW.x, oy = pre ? player.y-6 : BOW.y;      // przed atakiem kapibara rzuca włócznią z ręki, w ataku strzela z łuku
+    const ox = player.x, oy = player.y-6;      // kapibara rzuca włócznią z ręki, a w ataku strzela z łuku, który trzyma (nie z rogu ekranu)
     const ang = Math.atan2(y-oy, x-ox), dist = Math.hypot(x-ox, y-oy);
     if (pre){ player.dir = x>=player.x ? 1 : -1; player.face = 0; capyDo("rzut", player.dir); } else bowAng = ang;
     shots.push({spear:true,pre,ang,sx:ox,sy:oy,x:ox,y:oy,tx:x,ty:y,t:0,dur:Math.max(.2,dist/260)});
@@ -2275,7 +2280,7 @@ function tickFx(dt){
     const k = Math.min(1, s.t/s.dur);
     s.x = s.sx+(s.tx-s.sx)*k; s.y = s.sy+(s.ty-s.sy)*k; s.k = k;
     if (k>=1){
-      if (s.spear){ if (s.pre) spearHitTree(s.tx,s.ty); spears.push({x:s.tx,y:s.ty,ang:s.ang,claim:null,playT:0}); beep(240,.06,"square","throw"); }
+      if (s.spear){ spears.push({x:s.tx,y:s.ty,ang:s.ang,claim:null,playT:0}); beep(240,.06,"square","throw"); }
       else if (s.nip){ nips.push({x:s.tx, y:s.ty, t:0}); beep(560,.08,"triangle","collect"); }
       else impact(s.tx,s.ty);
       return false;
@@ -3506,6 +3511,67 @@ function drawRoofTop(){      // parasol, balon z helem i wiatr
   }
 }
 
+// =====================================================
+// ====== MAPA 3: ŻAR Z LAWY NISZCZY RUINY (Julia, 21.12.2026; grafiki zastępcze)
+// Przy lawie na brzegu czasem leży żarzący się kamyk. Kapibara go podnosi i przez chwilę świeci: ruina, w którą wbiegnie, topi się
+// i rozsypuje w piasek, a koty boją się gorąca i odskakują. Włócznie już nie burzą ruin – rzucone wabią koty piórkiem, w ataku lecą z łuku.
+// Atak: gdy wszystkie ruiny zniszczone albo najpóźniej po czasie maksymalnym. Na start ataku co najmniej 12 włóczni, potem dochodzą same.
+let ember = null, emberCD = 0, hotT = 0, sandRefill = 0;
+BONUS_SPR.zar = pxSprite(["..OO..", ".OYYO.", "OYWYYR", "RYYYOR", ".RROR."], {O:"#ff8c1a", Y:"#ffd23f", W:"#fff4b0", R:"#c2301a"});
+function sandReset(){ ember = null; emberCD = CONFIG.emberFirst; hotT = 0; sandRefill = 0; }
+function sandTick(dt){      // mapa 3 w trakcie gry (przed finałem)
+  hotT = Math.max(0, hotT-dt);
+  if (playT >= atkAt()){ sandRefill -= dt; if (sandRefill <= 0){ sandRefill = CONFIG.attackRefill; chainN = Math.min(chainN+1, 40); } return; }      // w ataku włócznie dochodzą same
+  if (hotT > 0){      // gorąca kapibara topi ruiny, w które wbiegnie
+    for (let ty=1;ty<H-1;ty++) for (let tx=1;tx<W-1;tx++) if (solid[ty][tx] && Math.hypot(tx*T+T/2-player.x, ty*T+T/2-player.y) < 16){
+      solid[ty][tx] = false; fx.push({spr:obstName(tx,ty),x:tx*T,y:ty*T,t:0});
+      for (let i=0;i<6;i++){ const a = i*Math.PI/3; splashes.push({x:tx*T+T/2+Math.cos(a)*5, y:ty*T+T/2+Math.sin(a)*4, t:0, col:"255,140,40"}); }
+      beep(160,.12,"sawtooth","hit"); score += CONFIG.orangePoints;
+    }
+    if (Math.random() < 0.5) splashes.push({x:player.x+rnd(-7,7), y:player.y+rnd(-4,6), t:0.3, col:"255,170,60"});
+  }
+  if (ember){
+    ember.t += dt;
+    if (Math.hypot(ember.x-player.x, ember.y-player.y) < 11){
+      hotT = CONFIG.emberTime; ember = null; emberCD = CONFIG.emberTime + rnd(CONFIG.emberEveryMin, CONFIG.emberEveryMax);
+      beep(300,.15,"sawtooth","collect"); beep(600,.1,"square","collect"); hint("zar2", "Kapibara jest gorąca! Wbiegaj w ruiny – stopią się");
+    } else if (ember.t > 18) ember = null;      // długo nikt nie brał: pojawi się gdzie indziej
+    return;
+  }
+  if (treesLeft() === 0) return;
+  emberCD -= dt;
+  if (emberCD <= 0){      // żar leży przy lawie, daleko od kapibary
+    let pos = null;
+    for (let k=0;k<40 && !pos;k++){
+      const side = Math.floor(Math.random()*4), tx = side===0 ? 1 : side===1 ? W-2 : 1+Math.floor(Math.random()*(W-2)), ty = side===2 ? 1 : side===3 ? H-2 : 1+Math.floor(Math.random()*(H-2));
+      if (solid[ty][tx]) continue;
+      const x = tx*T+T/2 + (side===0 ? -3 : side===1 ? 3 : 0), y = ty*T+T/2 + (side===2 ? -3 : side===3 ? 3 : 0);
+      if (Math.hypot(x-player.x, y-player.y) > 70) pos = {x, y};
+    }
+    if (pos){ ember = {x:pos.x, y:pos.y, t:0}; hint("zar", "Żar z lawy! Podnieś go i wbiegaj w ruiny"); }
+    emberCD = 2;
+  }
+}
+function emberShield(s){      // gorąca kapibara: kot boi się gorąca i odskakuje
+  if (hotT <= 0) return false;
+  const a = Math.atan2(s.y-player.y, s.x-player.x);
+  for (let k=20;k>=4;k-=2){ const nx = player.x+Math.cos(a)*k, ny = player.y+Math.sin(a)*k; if (!blocked(nx,ny,5)){ s.x = nx; s.y = ny; break; } }
+  s.leapT = 0; s.stunT = 0.6; s.quietStun = true; s.tiredT = 0; beep(700,.05,"square","cat");
+  return true;
+}
+function drawSandLow(){      // żar przy lawie i świecenie gorącej kapibary
+  if (ember){
+    const k = 0.6+0.4*Math.sin(tAcc*8);
+    ctx.fillStyle = "rgba(255,140,40,"+(0.25*k)+")"; ctx.beginPath(); ctx.arc(Math.round(ember.x), Math.round(ember.y), 7+2*k, 0, Math.PI*2); ctx.fill();
+    ctx.drawImage(BONUS_SPR.zar, Math.round(ember.x-3), Math.round(ember.y-3));
+  }
+  if (hotT > 0 && !(hotT < 1.5 && Math.floor(hotT*8)%2)){
+    const k = 0.5+0.5*Math.sin(tAcc*10);
+    ctx.fillStyle = "rgba(255,120,30,"+(0.18+0.12*k)+")"; ctx.beginPath(); ctx.ellipse(Math.round(player.x), Math.round(player.y+1), 13+k*2, 11+k*2, 0, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,200,80,"+(0.5+0.3*k)+")"; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(Math.round(player.x), Math.round(player.y+1), 13+k*2, 11+k*2, 0, 0, Math.PI*2); ctx.stroke();
+  }
+}
+
 // ====== PODPOWIEDZI (Julia: krótkie wyjaśnienie w chwili, gdy coś pojawia się pierwszy raz; gra pamięta, co już pokazała)
 let hintSeen = {}; try{ hintSeen = JSON.parse(localStorage.getItem("kebab_hints")||"{}")||{}; }catch(e){}
 const hintQ = [];
@@ -3548,12 +3614,13 @@ function update(dt){
   playT += dt;
   if (milkMode()){ milkUpdate(dt); if (finaleT>0) return; }      // mapa 6: mleko, wyspy, laczki
   if (roofMode()) roofTick(dt);      // mapa 2: ptaki, balony w ataku, kocimiętka, wiatr
+  if (spearMode()) sandTick(dt);      // mapa 3: żar z lawy, włócznie w ataku
   if (balloonMode() && !ruinMode() && !chainStarted && playT>=CONFIG.headAt){ chainStarted = true; chainN = 1; }   // łańcuszek balonów
   if (!fellDone && (balloonMode() ? playT>=CONFIG.fallAt : growCnt>=CONFIG.fullGrow)){     // pomarańcza spada, gdy urośnie do pełnego rozmiaru
     fellDone = true; fellAt = playT;
     if (!balloonMode()){ spawnBall(); banner("Pomarańcza spadła! Zniszcz drzewa, kamyki i koty"); if (level===CONFIG.bugLevel) bugsSpawn(ball ? ball.x : player.x, ball ? ball.y : player.y); }
   }
-  if (atkForce===null && !ruinMode() && playT>1 && (balloonMode() || fellDone) && (roofMode() ? (cz || roofGot >= CONFIG.roofAttackChain || playT >= CONFIG.roofAttackMax) : treesLeft()===0)){      // wszystkie drzewa/ptaki zbite
+  if (atkForce===null && !ruinMode() && playT>1 && (balloonMode() || fellDone) && (roofMode() ? (cz || roofGot >= CONFIG.roofAttackChain || playT >= CONFIG.roofAttackMax) : spearMode() ? (cz || treesLeft()===0 || playT >= CONFIG.sandAttackMax) : treesLeft()===0)){      // wszystkie drzewa/ptaki zbite
     if (balloonMode() && !spearMode()){                      // mapka 2: najpierw trzeba wejść na środek mapki, dopiero potem atak kotów
       if (!cz){ cz = {x:W*T/2, y:H*T/2}; banner("Wejdź na środek mapki – zaczyna się atak!"); bannerT = 1.8; beep(660,.08,"square","collect"); }
       else if (Math.hypot(player.x-cz.x,player.y-cz.y) < CONFIG.zoneR){ player.x = cz.x; player.y = cz.y; cz = null; atkForce = playT; chainN = Math.max(chainN, CONFIG.roofAttackChain); }      // balonów ma starczyć na koty
@@ -3563,7 +3630,7 @@ function update(dt){
         for (let y=1;y<H-1;y++) for (let x=1;x<W-1;x++) if (Math.abs(x*T+T/2-cz.x)<36 && Math.abs(y*T+T/2-cz.y)<36) solid[y][x] = false;
         banner("Podbiegnij do łuku i go podnieś!"); bannerT = 1.8; beep(660,.08,"square","collect");
       }
-      else if (Math.hypot(player.x-cz.x,player.y-cz.y) < CONFIG.zoneR){ player.x = cz.x; player.y = cz.y; cz = null; bowOn = true; atkForce = playT; beep(520,.1,"triangle","collect"); }
+      else if (Math.hypot(player.x-cz.x,player.y-cz.y) < CONFIG.zoneR){ player.x = cz.x; player.y = cz.y; cz = null; bowOn = true; atkForce = playT; chainN = Math.max(chainN, CONFIG.roofAttackChain); beep(520,.1,"triangle","collect"); }
     } else atkForce = playT;
   }      // wszystkie drzewa/ptaki zbite: zaczyna się atak kotów
   if (!attackDone && playT>=atkAt()){ attackDone = true; startAttack(); }
@@ -3702,7 +3769,7 @@ function update(dt){
     const near = Math.hypot(s.x-player.x,s.y-player.y) < 9.9;      // koty ranią kapibarę ze wszystkich stron, także gdy stoi na pomarańczy
     if (!near) s.inContact = false;
     let strike = false;
-    if (near && roofMode() && hurtT<=0 && roofShield(s)){}      // mapa 2: balon z helem albo parasol chronią kapibarę
+    if (near && hurtT<=0 && ((roofMode() && roofShield(s)) || (spearMode() && emberShield(s)))){}      // mapa 2: hel albo parasol, mapa 3: gorąca kapibara – chronią kapibarę
     else if (near && hurtT<=0 && s.missT<=0 && oi===0){
       if (!onBall || s.inContact) strike = true;
       else { s.inContact = true; if (Math.random() < CONFIG.catCatchChance) strike = true; else s.missT = CONFIG.catMissTime; }      // tylko gdy kapibara stoi na pomarańczy (tam kotów jest więcej): kot łapie rzadziej, jest szansa na ucieczkę
@@ -3902,7 +3969,7 @@ function drawTimer(){
     else text("Powiększanie: "+growCnt+"/"+CONFIG.fullGrow,314,220,9,"#ffd23f","right");
   }
   else if (n) text(n[1]+" za "+fmtTime(n[0]-playT+0.999),314,220,9,"#ffd23f","right");
-  else if (atkAt()===Infinity) text(roofMode() ? (cz ? "Wejdź na środek!" : "Balony do ataku: "+Math.min(roofGot,CONFIG.roofAttackChain)+"/"+CONFIG.roofAttackChain) : (mapIndex()===0 ? "Kamyki: " : "Drzewa: ")+treesLeft(),314,220,9,"#ffd23f","right");
+  else if (atkAt()===Infinity) text(roofMode() ? (cz ? "Wejdź na środek!" : "Balony do ataku: "+Math.min(roofGot,CONFIG.roofAttackChain)+"/"+CONFIG.roofAttackChain) : (mapIndex()===0 ? "Kamyki: " : "Ruiny: ")+treesLeft()+(spearMode() && hotT>0 ? " · żar "+Math.ceil(hotT)+" s" : ""),314,220,9,"#ffd23f","right");
 }
 function drawGameRat(){
   if (!gRat) return;
@@ -4315,6 +4382,7 @@ function draw(){
   }
   if (milkM) drawMilkLow();      // mapa 6: mleko, kartony, tratwa
   if (roof) drawRoofLow();      // mapa 2: kocimiętka
+  if (sandM) drawSandLow();      // mapa 3: żar z lawy
   // wbite włócznie
   for (const sp of spears){
     const w = sp.claim && sp.playT>0 ? Math.sin(tAcc*30)*0.18 : 0;
@@ -4382,8 +4450,8 @@ function draw(){
     ctx.drawImage(cache[bigBalloon.bv||(bigBalloon.bv=blRand())], Math.round(bigBalloon.x-20), Math.round(bigBalloon.y-34-(1-k*k)*130), 40, 40);
   }
   // łuk w rogu i gwiazdy
-  if (spearMode() && balloonMode() && chainStarted){
-    ctx.save(); ctx.translate(BOW.x,BOW.y); ctx.rotate(bowAng);
+  if (spearMode() && balloonMode() && chainStarted && bowOn){
+    ctx.save(); ctx.translate(Math.round(player.x+Math.cos(bowAng)*8), Math.round(player.y-6+Math.sin(bowAng)*8)); ctx.rotate(bowAng);
     ctx.strokeStyle = "#7a4a21"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(-3,0,12,-1.2,1.2); ctx.stroke();
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-3+12*Math.cos(-1.2),12*Math.sin(-1.2)); ctx.lineTo(-3+12*Math.cos(1.2),12*Math.sin(1.2)); ctx.stroke();
     if (chainN>0) ctx.drawImage(cache.spear,-6,-8);
