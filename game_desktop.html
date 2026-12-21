@@ -148,7 +148,6 @@ const CONFIG = {
   boostCooldown: 3,           // przerwa (w sekundach) po przyspieszeniu, zanim znów można użyć Shift
   boostTime: 1,               // czas przyspieszenia w sekundach
   leapFromLevel: 2,           // od którego poziomu koty zaczynają skakać
-  catLevelSpeedStep: 0.02,    // o ile (2%) koty biegają szybciej z każdym kolejnym poziomem; poziom 1 = bazowa szybkość, bez wpływu punktów
   catMaxSpeed: 70,            // kot nigdy nie biegnie szybciej niż kapibara normalnie (także w skoku)
   catBurstMax: 1.5,           // przyspieszenie (skok) kota trwa najwyżej tyle sekund
   leapAimError: 0.15,         // jak bardzo kot myli kierunek skoku (radiany, ok. ±9°)
@@ -200,15 +199,16 @@ const CONFIG = {
   attackCats: 12,             // ile kotów pojawia się w ataku (na poziomie 1)
   levelDifficultyStep: 0.1,   // +10% trudności z każdym poziomem na mapie
   mapDifficultyStep: 0.04,    // pierwszy poziom nowej mapy: trudność z początku gry +4% za każdą kolejną mapę
-  veryHardLevels: [5, 10, 15], // ostatni poziom przed zmianą mapy: bardzo trudny
-  veryHardBonus: 0.3,         // o ile trudniejszy jest taki poziom
+  // TRUDNOŚĆ (Julia, 21.12.2026): na każdej mapie każdy poziom jest trudniejszy od poprzedniego, a nowa mapa wraca do trudności poziomu 1 mapy 1, tylko trochę wyżej.
+  // Wiersze: mapy 1, 2, 3, 5, 6 (mapa 4 = stół ma własną trudność). Kolumny: poziomy 1–5 tej mapy. Liczby dobrane pomiarem (test botem), żeby każda mapa rosła tak samo.
+  levelCats:  [[3,3,3,4,4],[4,4,5,5,5],[3,3,3,3,4],[4,4,5,6,7],[4,5,5,5,6]],      // najwięcej kotów naraz
+  levelSpeed: [[1,0.96,1.05,0.78,0.97],[1.12,1.14,1.13,1.31,1.21],[0.99,1.08,1.16,1.25,1.05],[1.08,1.25,1.33,1.38,1.4],[1.22,1.4,1.35,1.4,1.4]],      // szybkość kotów (1 = poziom 1 mapy 1); mniej kotów naraz = szybsze koty, żeby trudność rosła równo
+  veryHardBonus: 0.3,         // o ile trudniejszy jest ostatni poziom każdej mapy (najtrudniejszy na mapie)
   edgeEveryMin: 13.6,           // ryba / zraszacz / kości ryby pojawiają się losowo na skraju pola co tyle sekund (od–do)
   edgeEveryMax: 27.3,
   edgeFromLevel: 1,           // od którego poziomu
   firstCatAt: 1,              // po ilu sekundach pojawia się pierwszy kot na starcie każdego poziomu
   catSpeedMul: 0.92,          // szybkość biegu kotów (1 = jak na początku; 0.92 = o 8% wolniej), działa na wszystkie koty
-  catsStart: 3,               // ile kotów naraz najwyżej na pierwszym poziomie każdej mapy
-  catsPerLevel: 1,            // o ile więcej kotów naraz z każdym kolejnym poziomem tej mapy (poz. 1: 3, 2: 4, 3: 5, 4: 6, 5: 7)
   ballStunTime: 1,            // mapka 1, atak: pierwsze dotknięcie pomarańczą ogłusza kota na tyle sekund, drugie wyrzuca go z planszy
   catFreq: 0.65,              // koty pojawiają się o 35% rzadziej (1 = jak dawniej)   // o ile trudniej na każdym kolejnym poziomie (0.1 = 10%)
   maxLevel: 26,
@@ -1524,8 +1524,9 @@ function spearMode(){ return level >= CONFIG.spearFromLevel && !ruinMode() && le
 function mapIndex(){ return level>=CONFIG.milkFromLevel ? 4 : level>=CONFIG.ruinFromLevel ? 3 : level>=CONFIG.spearFromLevel ? 2 : level>=CONFIG.balloonFromLevel ? 1 : 0; }
 function diff(){
   const start = [1, CONFIG.balloonFromLevel, CONFIG.spearFromLevel, CONFIG.ruinFromLevel, CONFIG.milkFromLevel][mapIndex()];
-  return 1 + CONFIG.mapDifficultyStep*mapIndex() + CONFIG.levelDifficultyStep*(level-start) + (CONFIG.veryHardLevels.includes(level) ? CONFIG.veryHardBonus : 0);
+  return 1 + CONFIG.mapDifficultyStep*mapIndex() + CONFIG.levelDifficultyStep*(level-start) + (level-start===4 ? CONFIG.veryHardBonus : 0);
 }
+function levelInMap(){ return Math.max(0, Math.min(4, level - [1, CONFIG.balloonFromLevel, CONFIG.spearFromLevel, CONFIG.ruinFromLevel, CONFIG.milkFromLevel][mapIndex()])); }      // 0–4: który to poziom tej mapy
 function banner(t){ bannerText = t; bannerT = 3; }
 function resetLevelState(){
   bonusReset(); milkReset(); roofReset(); sandReset();
@@ -1541,7 +1542,7 @@ function newCat(x,y){
   const pair = milkMode() ? ["catPk","catNv"] : ruinMode() ? ["catG","catBr"] : spearMode() ? ["catB","catRd"] : balloonMode() ? ["catP","catO"] : ["catR","catY"];
   const n0 = cats.filter(c=>c.type===pair[0]).length, n1 = cats.filter(c=>c.type===pair[1]).length;
   const type = n0===n1 ? pair[Math.random()<.5?0:1] : (n0<n1 ? pair[0] : pair[1]);      // kolory kotów rozkładają się po równo (nie 1 żółty i 5 bordowych)
-  return {x,y,sp:rnd(36,50)*(1+CONFIG.catLevelSpeedStep*(level-(level>CONFIG.tableLevel ? 1 : 0)-1)),type};      // ruiny po przesunięciu na mapę 5: koty tak samo szybkie jak wcześniej
+  return {x,y,sp:rnd(36,50)*CONFIG.levelSpeed[mapIndex()][levelInMap()],type};      // szybkość kotów: tabela levelSpeed (każda mapa od nowa)
 }
 function spawnBall(){
   ball = {x:Math.max(T+8,Math.min(W*T-T-8,W*T-player.x)), y:Math.max(T+8,Math.min(H*T-T-8,H*T-player.y)), vx:0, vy:0, z:14, rot:0};      // pomarańcza spada po przeciwnej stronie mapy niż kapibara
@@ -3544,6 +3545,7 @@ function update(dt){
   if (finaleT>0){ updateFinale(dt); return; }
   if (!lvlMoved){ const [ix,iy] = dirInput(); if (!(ix||iy)) return; }      // czas i wszystko inne ruszają dopiero, gdy kapibara pierwszy raz się ruszy na poziomie
   if (!milkMode()) updateEdgeEv(dt);      // mapa 6: z brzegu zlewu nie pluska woda (Julia)
+  if (ruinMode() && ru.yarnsOn) catRespawn = [];      // mapa 5: po włóczkach rozpuszczone koty już nie wracają (poziom kończy się, gdy nie ma kotów)
   if (catRespawn.length && finaleT===0){                    // kot rozpuszczony wodą wraca po 30 s
     catRespawn = catRespawn.map(t=>t-dt);
     while (catRespawn.length && catRespawn[0] <= 0){
@@ -3623,8 +3625,8 @@ function update(dt){
 
   // koty (od momentu spadnięcia pomarańczy nowe się już nie pojawiają, aż do ataku)
   spawnT -= dt;
-  const maxCats = Math.max(1, CONFIG.catsStart + CONFIG.catsPerLevel*(level - [1, CONFIG.balloonFromLevel, CONFIG.spearFromLevel, CONFIG.ruinFromLevel, CONFIG.milkFromLevel][mapIndex()]));      // liczba kotów naraz zależy tylko od poziomu (nie od punktów)
-  if ((balloonMode() ? playT < atkAt() : !fellDone) && lvlMoved && spawnT <= 0 && cats.length < maxCats){
+  const maxCats = CONFIG.levelCats[mapIndex()][levelInMap()];      // liczba kotów naraz zależy tylko od poziomu (nie od punktów)
+  if ((balloonMode() ? playT < atkAt() : !fellDone) && !(ruinMode() && ru.yarnsOn) && lvlMoved && spawnT <= 0 && cats.length < maxCats){      // mapa 5: po włóczkach nowe koty już nie przychodzą (inaczej poziom mógł się nie skończyć)
     let return_ = false;
     if (firstPair && level===1 && cats.length===0 && !spearMode() && !balloonMode()){      // dwa koty przeciwnych kolorów w losowych miejscach, nie obok siebie
       let a = null, b = null;
