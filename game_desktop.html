@@ -242,7 +242,9 @@ const CONFIG = {
   windSlow: 0.6,              // szybkość kota pod wiatr (0.6 = 60%)
   windPush: 45,               // jak mocno wiatr niesie balon (piksele na sekundę)
   sandAttackMax: 75,          // mapa 3: atak zaczyna się najpóźniej po tylu sekundach, nawet gdy zostały ruiny (czas na mapie to czas maksymalny)
-  emberFirst: 20,             // mapa 3: po ilu sekundach (jak pole na mapie 1: pierwsza faza na czas) przy lawie pojawia się pierwszy żar (Julia: żar z lawy niszczy ruiny)
+  emberFirst: 3,              // mapa 3: po ilu sekundach przy lawie pojawia się pierwszy kamyk z lawy (Julia, 21.12.2026: bez osobnej fazy samego zbierania)
+  eyeRange: 48,               // mapa 3: z jakiej odległości świecące oczy niszczą ruinę (ok. 3 kratki; Julia: trochę z daleka, ale blisko)
+  swordHits: 3,               // mapa 3: ile strzałów z łuku rozbija jeden z 2 mieczy, które trzymają gwiazdy
   emberTime: 6,               // mapa 3: jak długo kapibara jest gorąca po podniesieniu żaru
   emberEveryMin: 3,           // mapa 3: przerwa przed następnym żarem (od–do, liczona od wystygnięcia)
   emberEveryMax: 6,
@@ -1556,6 +1558,7 @@ function startAttack(){
   if (spearMode() && !ruinMode()) guardInit();      // mapka 3: krąg niebieskich udek wokół kapibary
 }
 function startFinale(){
+  if (spearMode() && !(sw && sw.k>=2)){ swordStart(); return; }      // mapa 3: najpierw 2 miecze z lawy, dopiero potem gwiazdy
   finaleT = 0.0001;
   if (spearMode()){                                     // gwiazdy spadają i robią wielkie kałuże
     banner("Gwiazdy z wodą!");
@@ -2178,6 +2181,7 @@ function throwAt(e){
   if (milkMode()){ milkThrow(e); return; }      // mapa 6: strzał mlekiem / rzut małym laczkiem
   if (roofMode() && catnipHeld>0 && state==="play" && finaleT===0 && lvlMoved){ roofThrowNip(e); return; }      // mapa 2: kocimiętka      // mapa 4: rzut babeczką w armatę
   if (ruinMode()){ ruinTap(e); return; }      // mapka 4: dotyk wskazuje miejsce teleportu
+  if (spearMode() && sandEyeTap(e)) return;      // mapa 3: świecące oczy niszczą ruinę
   const pre = playT<atkAt();      // mapki 2 i 3 przed atakiem: balonem płoszy się ptaki, włócznią zbija drzewa
   if (state!=="play" || finaleT>0 || !balloonMode() || chainN<=0) return;
   if (pre && (!chainStarted || !lvlMoved)) return;
@@ -2223,7 +2227,7 @@ function tickFx(dt){
     const k = Math.min(1, s.t/s.dur);
     s.x = s.sx+(s.tx-s.sx)*k; s.y = s.sy+(s.ty-s.sy)*k; s.k = k;
     if (k>=1){
-      if (s.spear){ spears.push({x:s.tx,y:s.ty,ang:s.ang,claim:null,playT:0}); beep(240,.06,"square","throw"); }
+      if (s.spear){ if (!(spearMode() && swordHit(s.tx,s.ty))) spears.push({x:s.tx,y:s.ty,ang:s.ang,claim:null,playT:0}); beep(240,.06,"square","throw"); }
       else if (s.nip){ nips.push({x:s.tx, y:s.ty, t:0}); beep(560,.08,"triangle","collect"); }
       else impact(s.tx,s.ty);
       return false;
@@ -3463,23 +3467,18 @@ function drawRoofTop(){      // parasol, balon z helem i wiatr
 // Atak: gdy wszystkie ruiny zniszczone albo najpóźniej po czasie maksymalnym. Na start ataku co najmniej 12 włóczni, potem dochodzą same.
 let ember = null, emberCD = 0, hotT = 0, sandRefill = 0;
 BONUS_SPR.zar = pxSprite(["..OO..", ".OYYO.", "OYWYYR", "RYYYOR", ".RROR."], {O:"#ff8c1a", Y:"#ffd23f", W:"#fff4b0", R:"#c2301a"});
-function sandReset(){ ember = null; emberCD = CONFIG.emberFirst; hotT = 0; sandRefill = 0; }
+let eyeFx = [], sw = null;      // promienie z oczu; miecze z lawy (Julia, 21.12.2026)
+function sandReset(){ ember = null; emberCD = CONFIG.emberFirst; hotT = 0; sandRefill = 0; eyeFx = []; sw = null; }
 function sandTick(dt){      // mapa 3 w trakcie gry (przed finałem)
   hotT = Math.max(0, hotT-dt);
+  for (const b of eyeFx) b.t += dt; eyeFx = eyeFx.filter(b=>b.t<0.3);
   if (playT >= atkAt()){ sandRefill -= dt; if (sandRefill <= 0){ sandRefill = CONFIG.attackRefill; chainN = Math.min(chainN+1, 40); } return; }      // w ataku włócznie dochodzą same
-  if (hotT > 0){      // gorąca kapibara topi ruiny, w które wbiegnie
-    for (let ty=1;ty<H-1;ty++) for (let tx=1;tx<W-1;tx++) if (solid[ty][tx] && Math.hypot(tx*T+T/2-player.x, ty*T+T/2-player.y) < 16){
-      solid[ty][tx] = false; fx.push({spr:obstName(tx,ty),x:tx*T,y:ty*T,t:0});
-      for (let i=0;i<6;i++){ const a = i*Math.PI/3; splashes.push({x:tx*T+T/2+Math.cos(a)*5, y:ty*T+T/2+Math.sin(a)*4, t:0, col:"255,140,40"}); }
-      beep(160,.12,"sawtooth","hit"); score += CONFIG.orangePoints;
-    }
-    if (Math.random() < 0.5) splashes.push({x:player.x+rnd(-7,7), y:player.y+rnd(-4,6), t:0.3, col:"255,170,60"});
-  }
+  if (hotT > 0 && Math.random() < 0.3){ const [ex,ey] = eyePos(); splashes.push({x:ex+rnd(-1,1), y:ey+rnd(-1,1), t:0.35, col:"255,170,60"}); }      // iskierki z oczu
   if (ember){
     ember.t += dt;
     if (Math.hypot(ember.x-player.x, ember.y-player.y) < 11){
       hotT = CONFIG.emberTime; ember = null; emberCD = CONFIG.emberTime + rnd(CONFIG.emberEveryMin, CONFIG.emberEveryMax);
-      beep(300,.15,"sawtooth","collect"); beep(600,.1,"square","collect"); hint("zar2", "Kapibara jest gorąca! Wbiegaj w ruiny – stopią się");
+      beep(300,.15,"sawtooth","collect"); beep(600,.1,"square","collect"); hint("zar2", "Oczy świecą! Kliknij/stuknij ruinę blisko kapibary");
     } else if (ember.t > 18) ember = null;      // długo nikt nie brał: pojawi się gdzie indziej
     return;
   }
@@ -3493,7 +3492,7 @@ function sandTick(dt){      // mapa 3 w trakcie gry (przed finałem)
       const x = tx*T+T/2 + (side===0 ? -3 : side===1 ? 3 : 0), y = ty*T+T/2 + (side===2 ? -3 : side===3 ? 3 : 0);
       if (Math.hypot(x-player.x, y-player.y) > 70) pos = {x, y};
     }
-    if (pos){ ember = {x:pos.x, y:pos.y, t:0}; hint("zar", "Żar z lawy! Podnieś go i wbiegaj w ruiny"); }
+    if (pos){ ember = {x:pos.x, y:pos.y, t:0}; hint("zar", "Kamyk z lawy! Zjedz go"); }
     emberCD = 2;
   }
 }
@@ -3504,17 +3503,87 @@ function emberShield(s){      // gorąca kapibara: kot boi się gorąca i odskak
   s.leapT = 0; s.stunT = 0.6; s.quietStun = true; s.tiredT = 0; beep(700,.05,"square","cat");
   return true;
 }
-function drawSandLow(){      // żar przy lawie i świecenie gorącej kapibary
+function drawSandLow(){      // kamyk z lawy przy brzegu i miecz z lawy
   if (ember){
     const k = 0.6+0.4*Math.sin(tAcc*8);
     ctx.fillStyle = "rgba(255,140,40,"+(0.25*k)+")"; ctx.beginPath(); ctx.arc(Math.round(ember.x), Math.round(ember.y), 7+2*k, 0, Math.PI*2); ctx.fill();
     ctx.drawImage(BONUS_SPR.zar, Math.round(ember.x-3), Math.round(ember.y-3));
   }
-  if (hotT > 0 && !(hotT < 1.5 && Math.floor(hotT*8)%2)){
-    const k = 0.5+0.5*Math.sin(tAcc*10);
-    ctx.fillStyle = "rgba(255,120,30,"+(0.18+0.12*k)+")"; ctx.beginPath(); ctx.ellipse(Math.round(player.x), Math.round(player.y+1), 13+k*2, 11+k*2, 0, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle = "rgba(255,200,80,"+(0.5+0.3*k)+")"; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(Math.round(player.x), Math.round(player.y+1), 13+k*2, 11+k*2, 0, 0, Math.PI*2); ctx.stroke();
+  drawSword();      // mapa 3: miecz z lawy
+}
+
+function sandEyeTap(e){      // świecące oczy: klik/dotyk w ruinę blisko kapibary = promień z oczu niszczy ruinę
+  if (hotT<=0 || state!=="play" || finaleT>0 || playT>=atkAt()) return false;
+  const [x,y] = canvasXY(e), tx = Math.floor(x/T), ty = Math.floor(y/T);
+  if (tx<1 || ty<1 || tx>W-2 || ty>H-2 || !solid[ty][tx]) return false;
+  const cx = tx*T+T/2, cy = ty*T+T/2;
+  if (Math.hypot(cx-player.x, cy-player.y) > CONFIG.eyeRange) return false;      // za daleko: zwykły rzut włócznią
+  player.dir = cx>=player.x ? 1 : -1; player.face = 0;
+  solid[ty][tx] = false; fx.push({spr:obstName(tx,ty),x:tx*T,y:ty*T,t:0});
+  for (let i=0;i<6;i++){ const a = i*Math.PI/3; splashes.push({x:cx+Math.cos(a)*5, y:cy+Math.sin(a)*4, t:0, col:"255,140,40"}); }
+  eyeFx.push({x:cx, y:cy, t:0});
+  beep(900,.06,"square","throw"); beep(160,.12,"sawtooth","hit"); score += CONFIG.orangePoints;
+  return true;
+}
+function eyePos(){ return [player.x+(player.dir>=0 ? 4 : -4), player.y-9]; }      // mniej więcej oczy kapibary
+function drawSandHigh(){      // świecące oczy, zasięg i promienie (nad kapibarą)
+  if (hotT > 0 && playT < atkAt() && !(hotT < 1.5 && Math.floor(hotT*8)%2)){
+    const k = 0.5+0.5*Math.sin(tAcc*10), [ex,ey] = eyePos();
+    ctx.strokeStyle = "rgba(255,170,60,0.35)"; ctx.lineWidth = 1; ctx.setLineDash([2,3]); ctx.beginPath(); ctx.arc(Math.round(player.x), Math.round(player.y), CONFIG.eyeRange, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(255,120,30,"+(0.35+0.25*k)+")"; ctx.beginPath(); ctx.arc(ex, ey, 3+k, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#fff4b0"; ctx.fillRect(Math.round(ex)-1, Math.round(ey)-1, 2, 2);
   }
+  for (const b of eyeFx){
+    const [ex,ey] = eyePos(), a = 1-b.t/0.3;
+    ctx.strokeStyle = "rgba(255,140,40,"+(0.6*a)+")"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(ex,ey); ctx.lineTo(b.x,b.y); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,240,150,"+a+")"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(ex,ey); ctx.lineTo(b.x,b.y); ctx.stroke();
+  }
+}
+// Miecze z lawy (Julia, 21.12.2026): po ataku nowe koty już nie przychodzą, z lawy wypływa miecz, który trzyma gwiazdy.
+// Kapibara strzela w niego z łuku (klik/dotyk); po swordHits trafieniach pęka i z drugiej strony wypływa drugi. Gdy oba pękną – gwiazdy spadają.
+BONUS_SPR.miecz = pxSprite(["...KKK...","..KGGGK..","...KBK...","...KBK...","...KBK...","KKKKKKKKK","KGGGGGGGK","KKKSWSKKK","...SWS...","...SWS...","...SWS...","...SWS...","...SWS...","...SWS...","...SWS...","...SWS...","...SWS...","...SWS...","...SWS...","...SWS...","...SWS...","....S....","....S...."], {K:"#2a2a33", G:"#d9a520", B:"#6b3a1f", S:"#8a96a8", W:"#e4ecf5"});
+function swordStart(){
+  if (sw) return;
+  sw = {k:0}; swordNext();
+  banner("Miecze z lawy trzymają gwiazdy! Strzelaj w nie z łuku"); bannerT = 2.2;
+}
+function swordNext(){      // miecz wypływa z lawy (drugi z przeciwnej strony)
+  const left = sw.k===0 ? Math.random()<.5 : !sw.left;
+  sw.left = left; sw.hp = CONFIG.swordHits; sw.t = 0; sw.shake = 0;
+  sw.x = left ? T+9 : W*T-T-9; sw.y = H*T/2 + rnd(-35,35);
+  for (let y=1;y<H-1;y++) for (let x=1;x<W-1;x++) if (Math.abs(x*T+T/2-sw.x)<16 && Math.abs(y*T+T/2-sw.y)<22) solid[y][x] = false;
+  beep(110,.3,"sawtooth","hit");
+}
+function swordTick(dt){      // true = oba miecze pękły, czas na gwiazdy
+  if (!sw) return false;
+  sw.t += dt; sw.shake = Math.max(0, sw.shake-dt);
+  if (sw.k>=2){ sw.endT += dt; return sw.endT > 1; }
+  if (sw.t > 1.2) hint("miecz", "Kliknij/stuknij w miecz – strzała z łuku go rozbije");
+  return false;
+}
+function swordHit(x,y){
+  if (!sw || sw.k>=2 || sw.t<1) return false;
+  if (Math.abs(x-sw.x) > 10 || Math.abs(y-sw.y) > 18) return false;
+  sw.hp--; sw.shake = 0.25; beep(1200,.05,"square","hit");
+  for (let i=0;i<4;i++) splashes.push({x:sw.x+rnd(-4,4), y:sw.y+rnd(-8,8), t:0, col:"230,235,245"});
+  if (sw.hp<=0){
+    for (let i=0;i<10;i++) splashes.push({x:sw.x+rnd(-6,6), y:sw.y+rnd(-12,12), t:0, col:i%2 ? "255,140,40" : "200,210,225"});
+    beep(200,.3,"sawtooth","hit"); score += CONFIG.orangePoints*3; sw.k++;
+    if (sw.k<2) swordNext(); else { sw.endT = 0; banner("Miecze pękły! Gwiazdy spadają"); bannerT = 1.6; }
+  }
+  return true;
+}
+function drawSword(){
+  if (!sw || sw.k>=2) return;
+  const rise = Math.min(1, sw.t), sh = sw.shake>0 ? Math.round(Math.sin(sw.t*80)) : 0;
+  const x = Math.round(sw.x + (sw.left ? -1 : 1)*(1-rise)*12 + sh), y = Math.round(sw.y + (1-rise)*6);
+  const k = 0.5+0.5*Math.sin(tAcc*4);
+  ctx.globalAlpha = rise;
+  ctx.fillStyle = "rgba(255,120,30,"+(0.15+0.1*k)+")"; ctx.beginPath(); ctx.ellipse(x, y+10, 8, 3, 0, 0, Math.PI*2); ctx.fill();
+  ctx.drawImage(BONUS_SPR.miecz, x-4, y-11);
+  ctx.strokeStyle = "#2a2a33"; ctx.lineWidth = 1;
+  for (let i=0;i<CONFIG.swordHits-sw.hp;i++){ ctx.beginPath(); ctx.moveTo(x-1, y-2+i*5); ctx.lineTo(x+1, y+i*5); ctx.lineTo(x, y+2+i*5); ctx.stroke(); }      // pęknięcia
+  ctx.globalAlpha = 1;
 }
 
 // ====== PODPOWIEDZI (Julia: krótkie wyjaśnienie w chwili, gdy coś pojawia się pierwszy raz; gra pamięta, co już pokazała)
@@ -3580,8 +3649,9 @@ function update(dt){
     } else atkForce = playT;
   }      // wszystkie drzewa/ptaki zbite: zaczyna się atak kotów
   if (!attackDone && playT>=atkAt()){ attackDone = true; startAttack(); }
-  if (!ruinMode() && !balloonMode() && attackDone && clearT===null && orangeIntro()===0 && cats.length===0){ clearT = CONFIG.clearTime; banner("Koty pokonane! Zniszcz kamyki – "+CONFIG.clearTime+" s"); bannerT = 1.8; }
-  if (clearT!==null){ clearT -= dt; if (clearT <= 0){ clearT = null; startFinale(); return; } }
+  if (!ruinMode() && !balloonMode() && attackDone && clearT===null && orangeIntro()===0 && cats.length===0 && !(spearMode() && sw)){ clearT = CONFIG.clearTime; banner("Koty pokonane! Zniszcz kamyki – "+CONFIG.clearTime+" s"); bannerT = 1.8; }
+  if (spearMode() && sw){ clearT = null; if (swordTick(dt)){ startFinale(); return; } }      // mapa 3: miecze przed gwiazdami
+  else if (clearT!==null){ clearT -= dt; if (clearT <= 0){ clearT = null; startFinale(); return; } }
   else if (!ruinMode() && playT >= atkAt()+CONFIG.attackTime){ startFinale(); return; }
   if (ruinMode()) ruinUpdate(dt);
   if (balloonMode() && !spearMode() && !ruinMode() && attackDone) panUpdate(dt);
@@ -3916,7 +3986,7 @@ function drawTimer(){
     else text("Powiększanie: "+growCnt+"/"+CONFIG.fullGrow,314,220,9,"#ffd23f","right");
   }
   else if (n) text(n[1]+" za "+fmtTime(n[0]-playT+0.999),314,220,9,"#ffd23f","right");
-  else if (atkAt()===Infinity) text(roofMode() ? (cz ? "Wejdź na środek!" : "Balony do ataku: "+Math.min(roofGot,CONFIG.roofAttackChain)+"/"+CONFIG.roofAttackChain) : (mapIndex()===0 ? "Kamyki: " : "Ruiny: ")+treesLeft()+(spearMode() && hotT>0 ? " · żar "+Math.ceil(hotT)+" s" : ""),314,220,9,"#ffd23f","right");
+  else if (atkAt()===Infinity) text(roofMode() ? (cz ? "Wejdź na środek!" : "Balony do ataku: "+Math.min(roofGot,CONFIG.roofAttackChain)+"/"+CONFIG.roofAttackChain) : (mapIndex()===0 ? "Kamyki: " : "Ruiny: ")+treesLeft()+(spearMode() && hotT>0 ? " · oczy "+Math.ceil(hotT)+" s" : ""),314,220,9,"#ffd23f","right");
 }
 function drawGameRat(){
   if (!gRat) return;
@@ -4418,6 +4488,7 @@ function draw(){
     pxDraw(ctx, cache[s.bv||(s.bv=blRand())], Math.round(s.x-7), Math.round(s.y-7-arc), 14, 14);
   }
   if (milkM) drawMilkHigh();      // mapa 6: bańki, lecące mleko i laczki
+  if (spearMode() && state!=="lobby" && state!=="bye" && state!=="intro") drawSandHigh();      // mapa 3: świecące oczy i promienie
   // plusk wody
   for (const sp of splashes){
     const k = sp.t/0.7, r = 3+k*9;
