@@ -55,6 +55,7 @@ Celem gry jest ucieczka przed kotami, które chcą pogilgotać kapibarę. Kapiba
 
 ## NA CZYM SKOŃCZYLIŚMY (22.12.2026)
 - Mapy 2 i 3 poprawione. NASTĘPNA: mapa 5 (ruiny, poziomy 17–21) do poprawienia według schematu (decyzja Julii z 20.12). Najpierw opisać Julii, co już jest na mapie 5, co można wykorzystać w schemacie i co zostaje do wymyślenia – dopiero potem czekać na jej decyzje. Niczego nie proponować bez jej prośby.
+- 22.12.2026: opis mapy 5 wysłany Julii (podstawa: skrawki → 3 zwoje: pęd i znikanie ruin, teleport, włóczki → koty odlatują). CZEKAMY na jej decyzje: czy podstawa zostaje i jaka nowość na poziomach 18, 19, 20, 21. W grze nic nie zmieniono.
 
 ## Opisy Julii do nowych map i bossa (szkic, NIEPEŁNY, nic nie dopowiadać)
 Część 1 gry = 6 map + boss, potem „Ciąg dalszy wkrótce”. Część 2 kiedyś (2. boss: żółty kot – później).
