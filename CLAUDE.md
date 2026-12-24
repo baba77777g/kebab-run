@@ -56,8 +56,8 @@ Celem gry jest ucieczka przed kotami, które chcą pogilgotać kapibarę. Kapiba
 ## NA CZYM SKOŃCZYLIŚMY (22.12.2026)
 - Mapy 2 i 3 poprawione. NASTĘPNA: mapa 5 (ruiny, poziomy 17–21) do poprawienia według schematu (decyzja Julii z 20.12). Najpierw opisać Julii, co już jest na mapie 5, co można wykorzystać w schemacie i co zostaje do wymyślenia – dopiero potem czekać na jej decyzje. Niczego nie proponować bez jej prośby.
 - 22.12.2026: opis mapy 5 wysłany Julii (podstawa: skrawki → 3 zwoje: pęd i znikanie ruin, teleport, włóczki → koty odlatują). CZEKAMY na jej decyzje: czy podstawa zostaje i jaka nowość na poziomach 18, 19, 20, 21. W grze nic nie zmieniono.
-- 24.12.2026: pełna ocena gry (tylko headless Chromium). Znalezione BŁĘDY, czekają na zgodę Julii na naprawę (w grze nic nie zmieniono):
-  1. Mapa 5: `roofMode()` (płoszenie ptaków z mapy 2) działa też na poziomach 17–21, więc broń wbita w posadzkę znika jak ptak. Tabele trudności mapy 5 mierzono z tym błędem – po naprawie zmierzyć jeszcze raz.
+- 24.12.2026: pełna ocena gry (tylko headless Chromium). Znalezione BŁĘDY – NAPRAWIONE 24.12.2026 za zgodą Julii (`roofMode()` wyklucza `ruinMode()`; `loadGame()` najpierw ustawia poziom i woła `resetLevelState()`; `reset()` i `loadGame()` czyszczą `trans`; bot strzela w miecze). Po naprawie mapa 5 (48 losowań): 5,5 / 7,9 / 9,0 / 10,2 / 13,7 – dalej rośnie z każdym poziomem, tabel nie zmieniano:
+  1. Mapa 5: `roofMode()` (płoszenie ptaków z mapy 2) działało też na poziomach 17–21, więc broń wbita w posadzkę znikała jak ptak.
   2. Mapa 6: „Wczytaj grę” z zapisu z poziomów 22–26 po ponownym otwarciu gry zamraża ekran.
   3. `loadGame()` nie czyści stanu poziomu tak jak `resetLevelState()` (mleko, miecz, udka, łuk, bonusy): po „Wróć do lobby” → „Wczytaj grę” mapa 6 się nie kończy, a na mapie 3 część poziomu jest pomijana.
   4. `reset()` i `loadGame()` nie czyszczą `trans`: „Nowa gra”/„Wczytaj grę” w trakcie przejścia przeskakuje poziom.

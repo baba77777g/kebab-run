@@ -73,7 +73,7 @@ const TUNE = process.env.TUNE ? JSON.parse(process.env.TUNE) : null;
        if (trans || level!==L || (L26 && playT<pt-1)){ done=true; break; }
        cd-=1/60;
        const canThrow=(balloonMode() && chainN>0) || (milkMode() && (ml.phase==="shoot"||ml.phase==="raft"));
-       if (canThrow && cd<=0){ const [c,d]=nearestCat(); const lim=playT>=atkAt()||milkMode()?110:55; if (c && d<lim){ throwAt({x:c.x+(Math.random()-0.5)*16,y:c.y+(Math.random()-0.5)*16}); cd=playT>=atkAt()||milkMode()?0.45:0.9; } }
+       if (canThrow && cd<=0 && spearMode() && sw && sw.k<2 && sw.t>=1 && chainN>0){ throwAt({x:sw.x,y:sw.y}); cd=0.45; } else if (canThrow && cd<=0){ const [c,d]=nearestCat(); const lim=playT>=atkAt()||milkMode()?110:55; if (c && d<lim){ throwAt({x:c.x+(Math.random()-0.5)*16,y:c.y+(Math.random()-0.5)*16}); cd=playT>=atkAt()||milkMode()?0.45:0.9; } }
        if (catnipHeld>0){ const [c]=nearestCat(); if(c) throwAt({x:c.x,y:c.y}); }
      }
      out[L]={h:hits, s:Math.round(t/60), ok:done}; if(!done) out[L].st=(milkMode()?'mleko '+ml.phase+' laczki '+ml.clogs+' amunicja '+ml.ammo+' trafienia '+ml.hits:ruinMode()?'ruiny '+ru.phase+' skrawki '+ru.scraps+' t '+ru.t.toFixed(0)+' fleeT '+ru.fleeT.toFixed(0)+' waitTap '+ru.waitTap+' yarns '+ru.yarns.length+' ending '+ru.ending:'')+' playT '+playT.toFixed(0)+' koty '+cats.length+' items '+items.length;
