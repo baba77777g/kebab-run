@@ -56,6 +56,14 @@ Celem gry jest ucieczka przed kotami, które chcą pogilgotać kapibarę. Kapiba
 ## NA CZYM SKOŃCZYLIŚMY (22.12.2026)
 - Mapy 2 i 3 poprawione. NASTĘPNA: mapa 5 (ruiny, poziomy 17–21) do poprawienia według schematu (decyzja Julii z 20.12). Najpierw opisać Julii, co już jest na mapie 5, co można wykorzystać w schemacie i co zostaje do wymyślenia – dopiero potem czekać na jej decyzje. Niczego nie proponować bez jej prośby.
 - 22.12.2026: opis mapy 5 wysłany Julii (podstawa: skrawki → 3 zwoje: pęd i znikanie ruin, teleport, włóczki → koty odlatują). CZEKAMY na jej decyzje: czy podstawa zostaje i jaka nowość na poziomach 18, 19, 20, 21. W grze nic nie zmieniono.
+- 24.12.2026: pełna ocena gry (tylko headless Chromium). Znalezione BŁĘDY, czekają na zgodę Julii na naprawę (w grze nic nie zmieniono):
+  1. Mapa 5: `roofMode()` (płoszenie ptaków z mapy 2) działa też na poziomach 17–21, więc broń wbita w posadzkę znika jak ptak. Tabele trudności mapy 5 mierzono z tym błędem – po naprawie zmierzyć jeszcze raz.
+  2. Mapa 6: „Wczytaj grę” z zapisu z poziomów 22–26 po ponownym otwarciu gry zamraża ekran.
+  3. `loadGame()` nie czyści stanu poziomu tak jak `resetLevelState()` (mleko, miecz, udka, łuk, bonusy): po „Wróć do lobby” → „Wczytaj grę” mapa 6 się nie kończy, a na mapie 3 część poziomu jest pomijana.
+  4. `reset()` i `loadGame()` nie czyszczą `trans`: „Nowa gra”/„Wczytaj grę” w trakcie przejścia przeskakuje poziom.
+  5. Narzędzie `narzedzia/trudnosc_bot.js` nie strzela w miecze z lawy, więc nie kończy poziomów 11–15; poziomu 16 nie gra wcale.
+  Do wiadomości Julii (nie zmieniać bez niej): w wersji na telefon napisy o spacji; restart po przegranej działa od razu, zanim pojawi się „KONIEC GRY”; brak samoczynnej pauzy po schowaniu gry; PROMPT_GRAFIKI.md podaje piksele 3× większe niż zatwierdzona kapibara i jest nieaktualny (brak mapy 6, nowości map 2–3); w menu nadal stara kapibara.
+- 24.12.2026: Julia zapytała, jak wydać grę w Google Play. Plan wydania (GitHub Pages + itch.io) NIE został zmieniony – Julia nic nie zdecydowała. Ustalenia techniczne na wypadek Google Play: pakowanie przez Capacitor (pliki gry w aplikacji, działa offline; TWA nie pasuje do adresu github.io/kebab-run), czcionka Fredoka dołączona do aplikacji zamiast Google Fonts, wycięcia ekranu, przycisk Wstecz → pauza, `window.close()` → wyjście z aplikacji, targetSdk 36, plik AAB. Klucza podpisu NIGDY nie wrzucać do tego publicznego repozytorium. Konto osobiste: 25 USD, weryfikacja tożsamości, test zamknięty min. 12 testerów przez 14 dni.
 
 ## Opisy Julii do nowych map i bossa (szkic, NIEPEŁNY, nic nie dopowiadać)
 Część 1 gry = 6 map + boss, potem „Ciąg dalszy wkrótce”. Część 2 kiedyś (2. boss: żółty kot – później).
